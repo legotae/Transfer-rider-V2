@@ -1,69 +1,101 @@
-import Image from "next/image";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import GlassHeader from "@/components/GlassHeader";
+import JobCard from "@/components/JobCard";
+import LiveRefresh from "@/components/LiveRefresh";
+import {
+  type Job,
+  JOB_SELECT,
+  startOfTodayBangkok,
+  computeStats,
+} from "@/lib/jobs";
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user!.id)
+    .single();
+
+  const role = me?.role ?? null;
+
+  const { data, error } = await supabase
+    .from("transfer_jobs")
+    .select(JOB_SELECT)
+    .is("deleted_at", null)
+    .gte("created_at", startOfTodayBangkok())
+    .order("created_at", { ascending: false });
+
+  if (error) console.error("load jobs error:", error);
+
+  const jobs = (data ?? []) as unknown as Job[];
+  const stats = computeStats(jobs);
+
+  const cards = [
+    { type: "total", label: "สั่งทั้งหมด", value: stats.total, tone: "glass-navy" },
+    { type: "completed", label: "สำเร็จแล้ว", value: stats.completed, tone: "glass-tiffany" },
+    { type: "unfinished", label: "ยังไม่สำเร็จ", value: stats.unfinished, tone: "glass text-navy-900" },
+    { type: "overdue", label: "รอเกินเวลา", value: stats.overdue, tone: "glass-rose" },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main>
+      <LiveRefresh />
+      <GlassHeader eyebrow="Transfer Rider" title="ภาพรวมวันนี้" />
+
+      <section className="mt-4 grid grid-cols-2 gap-3 px-4">
+        {cards.map((c, i) => (
+          <Link
+            key={c.type}
+            href={`/stats/${c.type}`}
+            className={`enter glass-press glass-sheen block rounded-3xl p-4 ${c.tone}`}
+            style={{ animationDelay: `${i * 70}ms` }}
+          >
+            <p className="text-sm opacity-80">{c.label}</p>
+            <p className="mt-1 text-3xl font-bold">{c.value}</p>
+            <p className="mt-1 text-[11px] opacity-60">ดูรายละเอียด ›</p>
+          </Link>
+        ))}
+      </section>
+
+      <section className="mt-6 px-4">
+        <div className="mb-3 flex items-center justify-between px-1">
+          <h2 className="text-lg font-semibold">รายการงานวันนี้</h2>
+          <Link href="/history" className="text-sm font-semibold text-tiffany-600">
+            ประวัติทั้งหมด ›
+          </Link>
+        </div>
+
+        {error && (
+          <p className="glass mb-3 rounded-2xl px-4 py-3 text-sm text-rose-600">
+            โหลดรายการไม่สำเร็จ กรุณารีเฟรชหน้านี้
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        )}
+
+        {jobs.length === 0 && !error ? (
+          <p className="enter glass rounded-3xl p-6 text-center text-navy-500">
+            ยังไม่มีงานวันนี้
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {jobs.map((j, i) => (
+              <JobCard
+                key={j.id}
+                job={j}
+                role={role}
+                userId={user?.id}
+                delay={280 + i * 60}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
   );
 }
