@@ -55,18 +55,16 @@ export default function HistoryCard({
 
   return (
     <li
-      className={`enter glass rounded-3xl p-4 ${
-        j.status === "cancelled" ? "opacity-75" : ""
-      }`}
+      className={`enter glass rounded-3xl p-4 ${j.status === "cancelled" ? "opacity-75" : ""
+        }`}
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold">{j.job_no}</span>
         <div className="flex items-center gap-1.5">
           <span
-            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-              priorityStyle[j.priority] ?? priorityStyle.general
-            }`}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${priorityStyle[j.priority] ?? priorityStyle.general
+              }`}
           >
             {priorityLabel[j.priority] ?? j.priority}
           </span>
@@ -121,17 +119,18 @@ export default function HistoryCard({
               const gap =
                 i > 0
                   ? new Date(e.changed_at).getTime() -
-                    new Date(events[i - 1].changed_at).getTime()
+                  new Date(events[i - 1].changed_at).getTime()
                   : null;
               return (
                 <li key={`${e.status}-${e.changed_at}`} className="relative">
                   <span
-                    className={`absolute -left-[1.4rem] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white/90 ${
-                      dotClass[e.status] ?? "bg-navy-500"
-                    }`}
+                    className={`absolute -left-[1.4rem] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white/90 ${dotClass[e.status] ?? "bg-navy-500"
+                      }`}
                   />
                   <p className="text-xs font-semibold text-navy-900">
-                    {timelineLabel[e.status] ?? e.status}
+                    {e.status === "pending" && i > 0
+                      ? "ปล่อยงานคืน (พนักงานยกเลิกรับงาน)"
+                      : (timelineLabel[e.status] ?? e.status)}
                   </p>
                   <p className="text-[11px] text-navy-500">
                     {formatTime(e.changed_at)} น.

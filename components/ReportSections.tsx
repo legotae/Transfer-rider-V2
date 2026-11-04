@@ -1,4 +1,5 @@
 import { BarChart, HBarList, Donut } from "@/components/charts";
+import { ShiftCards, PorterTable } from "@/components/compare";
 import type { Report } from "@/lib/report";
 import { priorityLabel, equipmentLabel } from "@/lib/jobs";
 import { formatDuration } from "@/lib/dates";
@@ -49,7 +50,13 @@ function Section({
   );
 }
 
-export default function ReportSections({ report }: { report: Report }) {
+export default function ReportSections({
+  report,
+  showPorters = false,
+}: {
+  report: Report;
+  showPorters?: boolean;
+}) {
   const r = report;
 
   if (r.total === 0) {
@@ -116,9 +123,7 @@ export default function ReportSections({ report }: { report: Report }) {
           labelEvery={Math.max(1, Math.ceil(r.perDay.length / 8))}
           color="bg-navy-700"
         />
-        <p className="mt-2 text-xs text-navy-500">
-          สูงสุด {maxPerDay} งาน/วัน
-        </p>
+        <p className="mt-2 text-xs text-navy-500">สูงสุด {maxPerDay} งาน/วัน</p>
       </Section>
 
       <Section title="ช่วงเวลาที่มีงานเข้ามาก (รายชั่วโมง ที่ส่งงาน)" delay={480}>
@@ -128,7 +133,11 @@ export default function ReportSections({ report }: { report: Report }) {
         </p>
       </Section>
 
-      <Section title="สัดส่วนความเร่งด่วน" delay={540}>
+      <Section title="ยอดรายการแต่ละเวร" delay={540}>
+        <ShiftCards shifts={r.shifts} />
+      </Section>
+
+      <Section title="สัดส่วนความเร่งด่วน" delay={600}>
         <Donut
           slices={PRIORITY_ORDER.map((p) => ({
             label: priorityLabel[p],
@@ -138,7 +147,7 @@ export default function ReportSections({ report }: { report: Report }) {
         />
       </Section>
 
-      <Section title="อุปกรณ์ที่ใช้" delay={600}>
+      <Section title="อุปกรณ์ที่ใช้" delay={660}>
         <HBarList
           items={EQUIPMENT_ORDER.map((e) => ({
             label: equipmentLabel[e],
@@ -148,11 +157,23 @@ export default function ReportSections({ report }: { report: Report }) {
         />
       </Section>
 
-      <Section title="หน่วยที่ส่งงานมากที่สุด (8 อันดับ)" delay={660}>
-        <HBarList items={r.byUnit} color="bg-navy-700" />
+      <Section
+        title={`ยอดรายการแต่ละตึก / หน่วยที่ส่งงาน (${r.unitsAll.length} หน่วย)`}
+        delay={720}
+      >
+        <HBarList
+          items={r.unitsAll.map((u) => ({ label: u.label, value: u.total }))}
+          color="bg-navy-700"
+        />
       </Section>
 
-      <Section title="จุดส่งที่ถูกใช้มากที่สุด (8 อันดับ)" delay={720}>
+      {showPorters && (
+        <Section title="เปรียบเทียบพนักงานเปล" delay={780}>
+          <PorterTable porters={r.porters} />
+        </Section>
+      )}
+
+      <Section title="จุดส่งที่ถูกใช้มากที่สุด (8 อันดับ)" delay={840}>
         <HBarList items={r.byDest} color="bg-tiffany-500" />
       </Section>
     </div>

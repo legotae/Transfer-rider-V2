@@ -6,6 +6,8 @@ import PrintButton from "@/components/PrintButton";
 import ReportSections from "@/components/ReportSections";
 import { formatDayLabel } from "@/lib/dates";
 import { parseRange, fetchReportJobs, buildReport } from "@/lib/report";
+import { parseYear } from "@/lib/report-year";
+import YearlySection from "@/components/YearlySection";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -16,6 +18,7 @@ export default async function ReportPage({
 }) {
   const sp = await searchParams;
   const { from, to } = parseRange(sp);
+  const year = parseYear(sp);
 
   const supabase = await createClient();
   const {
@@ -86,8 +89,10 @@ export default async function ReportPage({
           โหลดข้อมูลไม่สำเร็จ กรุณารีเฟรชหน้านี้
         </p>
       ) : (
-        <ReportSections report={report} />
+        <ReportSections report={report} showPorters />
       )}
+
+      <YearlySection year={year} from={from} to={to} base="/dashboard/report" />
 
       <p className="mt-6 px-5 text-center text-[11px] text-navy-500">
         รายงานนี้ไม่มี HN และข้อมูลระบุตัวผู้ป่วย

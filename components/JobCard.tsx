@@ -1,5 +1,6 @@
 import JobActionButton from "@/components/JobActionButton";
 import JobManageButtons from "@/components/JobManageButtons";
+import JobReleaseButton from "@/components/JobReleaseButton";
 import {
   type Job,
   statusLabel,
@@ -38,6 +39,10 @@ export default function JobCard({
     canWork && !!next && (j.status === "pending" || mine || role === "admin");
   const manage = manageAbilities(j, role, userId);
   const showManage = manage.edit || manage.cancel || manage.remove;
+  const canRelease =
+    canWork &&
+    (j.status === "accepted" || j.status === "heading") &&
+    (mine || role === "admin");
 
   const ring = isOverdue(j)
     ? "ring-2 ring-rose-400/70"
@@ -99,6 +104,8 @@ export default function JobCard({
           tone={next.tone}
         />
       )}
+
+      {canRelease && <JobReleaseButton jobId={j.id} jobNo={j.job_no} />}
 
       {showManage && (
         <JobManageButtons

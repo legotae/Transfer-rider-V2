@@ -8,6 +8,7 @@ import {
   formatTime,
 } from "@/lib/jobs";
 import { bangkokDateOf } from "@/lib/dates";
+import { parseYear, fetchYearData, MONTHS_FULL } from "@/lib/report-year";
 
 export const runtime = "nodejs";
 
@@ -41,7 +42,9 @@ const headerFill: ExcelJS.Fill = {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const { from, to } = parseRange(Object.fromEntries(url.searchParams.entries()));
+  const params = Object.fromEntries(url.searchParams.entries());
+  const { from, to } = parseRange(params);
+  const year = parseYear(params);
 
   const supabase = await createClient();
   const {
@@ -139,6 +142,101 @@ export async function GET(request: Request) {
     { header: "จำนวนงาน", key: "count", width: 14 },
   ];
   for (const d of report.perDay) daily.addRow({ date: d.date, count: d.value });
+
+    // ===== ชีตเพิ่มเติม: ตามตึก / ตามเวร / พนักงานเปล / รายปี =====
+  const styleHead = (ws: ExcelJS.Worksheet) => {
+    const row = ws.getRow(1);
+    row.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    row.fill = headerFill;
+  };
+
+  const unitsWs = wb.addWorksheet("ตามตึก");
+  unitsWs.columns = [
+    { header: "หน่วย/ตึกที่ส่งงาน", key: "name", width: 30 },
+    { header: "จำนวนงาน", key: "total", width: 14 },
+    { header: "สำเร็จ", key: "done", width: 12 },
+    { header: "ยกเลิก", key: "cancelled", width: 12 },
+    { header: "สัดส่วน (%)", key: "share", width: 14 },
+  ];
+  for (const u of report.unitsAll) {
+    unitsWs.addRow({
+      name: safe(u.label),
+      total: u.total,
+      done: u.completed,
+      cancelled: u.cancelled,
+      share: report.total ? Math.round((u.total / report.total) * 100) : 0,
+    });
+  }
+  styleHead(unitsWs);
+
+  const shiftWs = wb.addWorksheet("ตามเวร");
+  shiftWs.columns = [
+    { header: "เวร", key: "name", width: 12 },
+    { header: "ช่วงเวลา", key: "range", width: 16 },
+    { header: "จำนวนงาน", key: "total", width: 14 },
+    { header: "สำเร็จ", key: "done", width: 12 },
+    { header: "สัดส่วน (%)", key: "share", width: 14 },
+    { header: "รอรับงานเฉลี่ย (นาที)", key: "wait", width: 22 },
+  ];
+  for (const s of report.shifts) {
+    shiftWs.addRow({
+      name: `เวร${s.label}`,
+      range: s.range,
+      total: s.total,
+      done: s.completed,
+      share: report.total ? Math.round((s.total / report.total) * 100) : 0,
+      wait: round1(s.acceptMean),
+    });
+  }
+  styleHead(shiftWs);
+
+  const porterWs = wb.addWorksheet("พนักงานเปล");
+  porterWs.columns = [
+    { header: "พนักงานเปล", key: "name", width: 26 },
+    { header: "งานที่รับ", key: "accepted", width: 12 },
+    { header: "สำเร็จ", key: "done", width: 12 },
+    { header: "รอรับงานเฉลี่ย (นาที)", key: "wait", width: 22 },
+    { header: "ปฏิบัติงานเฉลี่ย (นาที)", key: "handling", width: 24 },
+  ];
+  for (const p of report.porters) {
+    porterWs.addRow({
+      name: safe(p.name),
+      accepted: p.accepted,
+      done: p.completed,
+      wait: round1(p.accept),
+      handling: round1(p.handling),
+    });
+  }
+  styleHead(porterWs);
+
+  const yearData = await fetchYearData(supabase, year);
+  if (!yearData.failed) {
+    const ys = wb.addWorksheet("รายปี");
+    ys.columns = [{ width: 22 }, { width: 14 }, { width: 14 }, { width: 14 }];
+
+    ys.addRow([`รายเดือน พ.ศ. ${year + 543} (ค.ศ. ${year})`]).font = { bold: true };
+    const mh = ys.addRow(["เดือน", "จำนวนงาน", "สำเร็จ", "ยกเลิก"]);
+    mh.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    mh.fill = headerFill;
+    for (const m of yearData.months) {
+      ys.addRow([MONTHS_FULL[m.mo - 1], m.total, m.completed, m.cancelled]);
+    }
+    ys.addRow([
+      "รวมทั้งปี",
+      yearData.months.reduce((s, m) => s + m.total, 0),
+      yearData.months.reduce((s, m) => s + m.completed, 0),
+      yearData.months.reduce((s, m) => s + m.cancelled, 0),
+    ]).font = { bold: true };
+
+    ys.addRow([]);
+    ys.addRow(["สรุปรายปี (ทุกปี)"]).font = { bold: true };
+    const yh = ys.addRow(["ปี (พ.ศ.)", "จำนวนงาน", "สำเร็จ", "ยกเลิก"]);
+    yh.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    yh.fill = headerFill;
+    for (const y of yearData.years) {
+      ys.addRow([y.yr + 543, y.total, y.completed, y.cancelled]);
+    }
+  }
 
   // ===== ชีต 3: รายการงาน (ไม่มี HN และหมายเหตุ) =====
   const list = wb.addWorksheet("รายการงาน");

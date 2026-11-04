@@ -13,7 +13,7 @@ const PAGE = 1000;
 const BKK_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 export const REPORT_SELECT =
-  "id, job_no, status, priority, equipment, created_at, accepted_at, picked_up_at, completed_at, due_at, creator:profiles!created_by(full_name), assignee:profiles!assigned_to(full_name), from_loc:locations!from_location_id(name), to_loc:locations!to_location_id(name)";
+  "id, job_no, status, priority, equipment, created_at, accepted_at, picked_up_at, completed_at, due_at, assigned_to, creator:profiles!created_by(full_name), assignee:profiles!assigned_to(full_name), from_loc:locations!from_location_id(name), to_loc:locations!to_location_id(name)";
 
 export type ReportJob = {
   id: string;
@@ -26,6 +26,7 @@ export type ReportJob = {
   picked_up_at: string | null;
   completed_at: string | null;
   due_at: string | null;
+  assigned_to: string | null;
   creator: { full_name: string } | null;
   assignee: { full_name: string } | null;
   from_loc: { name: string } | null;
@@ -101,6 +102,31 @@ export async function fetchReportJobs(
 export type Stat = { count: number; mean: number | null; median: number | null };
 export type Count = { label: string; value: number };
 
+export type UnitStat = {
+  label: string;
+  total: number;
+  completed: number;
+  cancelled: number;
+};
+
+export type PorterStat = {
+  id: string;
+  name: string;
+  accepted: number;
+  completed: number;
+  accept: number | null; // นาที เฉลี่ย จากส่งงานถึงรับงาน
+  handling: number | null; // นาที เฉลี่ย จากรับงานถึงจบงาน
+};
+
+export type ShiftStat = {
+  key: "morning" | "afternoon" | "night";
+  label: string;
+  range: string;
+  total: number;
+  completed: number;
+  acceptMean: number | null;
+};
+
 export type Report = {
   from: string;
   to: string;
@@ -112,14 +138,30 @@ export type Report = {
   perHour: { label: string; value: number }[];
   priority: Record<string, number>;
   equipment: Record<string, number>;
-  byUnit: Count[];
+  byUnit: Count[]; // 8 อันดับแรก (ใช้ในไฟล์ Excel ชีตสรุป)
+  unitsAll: UnitStat[]; // ทุกหน่วย
   byDest: Count[];
-  accept: Stat; // นาที จากส่งงานถึงรับงาน
-  totalTime: Stat; // นาที จากส่งงานถึงจบงาน
+  porters: PorterStat[];
+  shifts: ShiftStat[];
+  accept: Stat;
+  totalTime: Stat;
   onTime: number;
   late: number;
-  onTimeRate: number | null; // 0-100
+  onTimeRate: number | null;
 };
+
+const SHIFTS = [
+  { key: "morning", label: "เช้า", range: "08:00–16:00" },
+  { key: "afternoon", label: "บ่าย", range: "16:00–24:00" },
+  { key: "night", label: "ดึก", range: "24:00–08:00" },
+] as const;
+
+// ชั่วโมง 8-15 = เช้า, 16-23 = บ่าย, 0-7 = ดึก
+function shiftIndex(hour: number): 0 | 1 | 2 {
+  if (hour >= 16) return 1;
+  if (hour >= 8) return 0;
+  return 2;
+}
 
 function minutesBetween(a: string | null, b: string | null): number | null {
   if (!a || !b) return null;
@@ -159,8 +201,15 @@ export function buildReport(jobs: ReportJob[], from: string, to: string): Report
     wheelchair: 0,
     oxygen_wheelchair: 0,
   };
-  const unitMap = new Map<string, number>();
+  const unitMap = new Map<string, UnitStat>();
   const destMap = new Map<string, number>();
+  const porterMap = new Map<
+    string,
+    { name: string; accepted: number; completed: number; accept: number[]; handling: number[] }
+  >();
+  const shiftTotal = [0, 0, 0];
+  const shiftDone = [0, 0, 0];
+  const shiftAccept: number[][] = [[], [], []];
   const acceptTimes: number[] = [];
   const totalTimes: number[] = [];
 
@@ -171,7 +220,8 @@ export function buildReport(jobs: ReportJob[], from: string, to: string): Report
   const now = Date.now();
 
   for (const j of jobs) {
-    if (j.status === "completed") completed++;
+    const isDone = j.status === "completed";
+    if (isDone) completed++;
     if (j.status === "cancelled") cancelled++;
 
     const day = bangkokDateOf(j.created_at);
@@ -180,21 +230,55 @@ export function buildReport(jobs: ReportJob[], from: string, to: string): Report
     const hour = new Date(Date.parse(j.created_at) + BKK_OFFSET_MS).getUTCHours();
     hours[hour]++;
 
+    const s = shiftIndex(hour);
+    shiftTotal[s]++;
+    if (isDone) shiftDone[s]++;
+
     priority[j.priority] = (priority[j.priority] ?? 0) + 1;
     equipment[j.equipment] = (equipment[j.equipment] ?? 0) + 1;
 
-    const unit = j.creator?.full_name?.trim() || j.from_loc?.name || "ไม่ระบุ";
-    unitMap.set(unit, (unitMap.get(unit) ?? 0) + 1);
+    const unitName = j.creator?.full_name?.trim() || j.from_loc?.name || "ไม่ระบุ";
+    const u = unitMap.get(unitName) ?? {
+      label: unitName,
+      total: 0,
+      completed: 0,
+      cancelled: 0,
+    };
+    u.total++;
+    if (isDone) u.completed++;
+    if (j.status === "cancelled") u.cancelled++;
+    unitMap.set(unitName, u);
 
     const dest = j.to_loc?.name || "ไม่ระบุ";
     destMap.set(dest, (destMap.get(dest) ?? 0) + 1);
 
     const a = minutesBetween(j.created_at, j.accepted_at);
-    if (a !== null) acceptTimes.push(a);
+    if (a !== null) {
+      acceptTimes.push(a);
+      shiftAccept[s].push(a);
+    }
 
-    if (j.status === "completed") {
+    if (isDone) {
       const t = minutesBetween(j.created_at, j.completed_at);
       if (t !== null) totalTimes.push(t);
+    }
+
+    if (j.assigned_to) {
+      const p = porterMap.get(j.assigned_to) ?? {
+        name: j.assignee?.full_name?.trim() || "ไม่ระบุชื่อ",
+        accepted: 0,
+        completed: 0,
+        accept: [],
+        handling: [],
+      };
+      p.accepted++;
+      if (a !== null) p.accept.push(a);
+      if (isDone) {
+        p.completed++;
+        const h = minutesBetween(j.accepted_at, j.completed_at);
+        if (h !== null) p.handling.push(h);
+      }
+      porterMap.set(j.assigned_to, p);
     }
 
     // รับงานทันเวลา: รับก่อนกำหนด หรือยังไม่มีคนรับและเลยกำหนดแล้ว
@@ -218,6 +302,28 @@ export function buildReport(jobs: ReportJob[], from: string, to: string): Report
     });
   }
 
+  const unitsAll = [...unitMap.values()].sort((x, y) => y.total - x.total);
+
+  const porters: PorterStat[] = [...porterMap.entries()]
+    .map(([id, p]) => ({
+      id,
+      name: p.name,
+      accepted: p.accepted,
+      completed: p.completed,
+      accept: stat(p.accept).mean,
+      handling: stat(p.handling).mean,
+    }))
+    .sort((x, y) => y.completed - x.completed || y.accepted - x.accepted);
+
+  const shifts: ShiftStat[] = SHIFTS.map((sh, i) => ({
+    key: sh.key,
+    label: sh.label,
+    range: sh.range,
+    total: shiftTotal[i],
+    completed: shiftDone[i],
+    acceptMean: stat(shiftAccept[i]).mean,
+  }));
+
   const judged = onTime + late;
 
   return {
@@ -234,8 +340,11 @@ export function buildReport(jobs: ReportJob[], from: string, to: string): Report
     })),
     priority,
     equipment,
-    byUnit: top(unitMap, 8),
+    byUnit: unitsAll.slice(0, 8).map((u) => ({ label: u.label, value: u.total })),
+    unitsAll,
     byDest: top(destMap, 8),
+    porters,
+    shifts,
     accept: stat(acceptTimes),
     totalTime: stat(totalTimes),
     onTime,

@@ -6,6 +6,8 @@ import LiveRefresh from "@/components/LiveRefresh";
 import ReportSections from "@/components/ReportSections";
 import { addDays, formatDayLabel } from "@/lib/dates";
 import { parseRange, fetchReportJobs, buildReport } from "@/lib/report";
+import { parseYear } from "@/lib/report-year";
+import YearlySection from "@/components/YearlySection";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -34,7 +36,8 @@ export default async function DashboardPage({
   const { rows, truncated, failed } = await fetchReportJobs(supabase, from, to);
   const report = buildReport(rows, from, to);
 
-  const qs = `from=${from}&to=${to}`;
+  const year = parseYear(sp);
+  const qs = `from=${from}&to=${to}&year=${year}`;
 
   const quickRanges = [
     { label: "วันนี้", f: today, t: today },
@@ -133,7 +136,10 @@ export default async function DashboardPage({
           โหลดข้อมูลไม่สำเร็จ กรุณารีเฟรชหน้านี้
         </p>
       ) : (
-        <ReportSections report={report} />
+        <>
+          <ReportSections report={report} showPorters={canExport} />
+          <YearlySection year={year} from={from} to={to} base="/dashboard" />
+        </>
       )}
     </main>
   );

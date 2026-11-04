@@ -103,3 +103,29 @@ export async function updateJob(
   revalidatePath("/", "layout");
   redirect("/");
 }
+
+
+// ===== พนักงานเปล/แอดมิน: ยกเลิกรับงาน (ปล่อยงานคืนให้คนอื่นรับแทน) =====
+const RELEASE_REASON_TEXT: Record<string, string> = {
+  busy: "ติดงานอื่น",
+  unavailable: "ไม่พร้อมปฏิบัติงาน",
+  other: "อื่นๆ",
+};
+
+export async function releaseJob(
+  jobId: string,
+  reason: string
+): Promise<{ error?: string }> {
+  if (!jobId) return { error: "คำสั่งไม่ถูกต้อง" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("release_job", {
+    p_job_id: jobId,
+    p_reason: RELEASE_REASON_TEXT[reason] ?? null,
+  });
+
+  if (error) return toResult(error, "releaseJob");
+
+  revalidatePath("/", "layout");
+  return {};
+}
