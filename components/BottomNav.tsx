@@ -19,39 +19,57 @@ export default function BottomNav({ role }: { role: string | null }) {
 
   // เฉพาะผู้สั่งงานและแอดมินที่สร้างใบงานได้
   const canCreate = role === "dispatcher" || role === "admin";
-  const activeIndex = items.findIndex((i) => i.href === pathname);
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-center gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className="glass relative grid grid-cols-4 rounded-full p-1.5">
-        {/* เม็ดกระจกที่เลื่อนไปหาแท็บที่เลือก */}
-        <span
-          aria-hidden
-          className="glass-navy absolute inset-y-1.5 left-1.5 rounded-full"
-          style={{
-            width: "calc((100% - 0.75rem) / 4)",
-            transform: `translateX(${Math.max(activeIndex, 0) * 100}%)`,
-            opacity: activeIndex === -1 ? 0 : 1,
-            transition: "transform 0.6s var(--spring), opacity 0.3s ease",
-          }}
-        />
-
+      <div className="glass flex items-center gap-1 rounded-full p-1.5">
         {items.map(({ href, label, icon: Icon }) => {
           const active = pathname === href;
           return (
             <Link
               key={href}
               href={href}
-              className={`group relative z-10 flex w-[3.75rem] flex-col items-center gap-0.5 rounded-full py-2 text-[11px] font-medium transition-colors duration-300 ${
+              aria-label={label}
+              aria-current={active ? "page" : undefined}
+              className={`group relative flex h-11 items-center justify-center rounded-full px-3 transition-colors duration-300 ${
                 active ? "text-white" : "text-navy-500 hover:text-navy-900"
               }`}
             >
+              {/* เม็ดกระจกพื้นหลัง: โผล่ขึ้นมาแบบ spring เมื่อ active */}
+              <span
+                aria-hidden
+                className="glass-navy absolute inset-0 rounded-full"
+                style={{
+                  opacity: active ? 1 : 0,
+                  transform: active ? "scale(1)" : "scale(0.6)",
+                  transition:
+                    "transform 0.55s var(--spring), opacity 0.3s ease",
+                }}
+              />
+
               <Icon
                 size={22}
                 strokeWidth={active ? 2.4 : 2}
-                className="transition-transform duration-500 [transition-timing-function:var(--spring)] group-hover:scale-110 group-active:scale-90"
+                className="relative transition-transform duration-500 [transition-timing-function:var(--spring)] group-hover:scale-110 group-active:scale-90"
               />
-              {label}
+
+              {/* label ขยายด้วยเทคนิค grid 0fr → 1fr (animate ความกว้างได้ลื่น ไม่ต้องรู้ขนาดล่วงหน้า) */}
+              <span
+                aria-hidden={!active}
+                className="relative grid"
+                style={{
+                  gridTemplateColumns: active ? "1fr" : "0fr",
+                  opacity: active ? 1 : 0,
+                  transition:
+                    "grid-template-columns 0.5s var(--smooth), opacity 0.3s ease",
+                }}
+              >
+                <span className="min-w-0 overflow-hidden">
+                  <span className="block whitespace-nowrap pl-2 text-[13px] font-semibold">
+                    {label}
+                  </span>
+                </span>
+              </span>
             </Link>
           );
         })}
