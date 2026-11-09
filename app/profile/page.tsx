@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Settings, ChevronRight } from "lucide-react";
+import { Settings, ChevronRight, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/login/actions";
 import GlassHeader from "@/components/GlassHeader";
 import ChangePasswordForm from "@/components/ChangePasswordForm";
+import SoundSettings from "@/components/SoundSettings";
 
 const roleLabel: Record<string, string> = {
   admin: "แอดมิน",
@@ -58,6 +59,27 @@ export default async function ProfilePage() {
             <ChevronRight size={18} className="text-navy-500" />
           </Link>
         )}
+
+                {(profile?.role === "porter" || profile?.role === "admin") && (
+          <SoundSettings />
+        )}
+
+        <Link
+          href="/install"
+          className="enter glass glass-press glass-sheen flex items-center gap-3 rounded-3xl p-4"
+          style={{ animationDelay: "130ms" }}
+        >
+          <span className="glass-navy flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+            <Smartphone size={20} />
+          </span>
+          <span className="flex-1">
+            <span className="block font-semibold">ติดตั้งแอปลงเครื่อง</span>
+            <span className="block text-xs text-navy-500">
+              เพิ่มไอคอนบนหน้าจอ เปิดเต็มจอ
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-navy-500" />
+        </Link>
 
         <ChangePasswordForm />
 
