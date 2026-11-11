@@ -1,8 +1,10 @@
 "use server";
 
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cleanHn, isValidHn, HN_RULE_TEXT } from "@/lib/hn";
+import { notifyJob } from "@/lib/push";
 import type { CreateJobState } from "@/lib/jobs";
 
 const PRIORITIES = ["emergency", "urgent", "normal", "general"];
@@ -90,19 +92,26 @@ export async function createJob(
     }
   }
 
-  const { error } = await supabase.from("transfer_jobs").insert({
-    to_location_id: to,
-    priority,
-    equipment,
-    patient_ref: hn,
-    note: note || null,
-    created_by: user.id,
-  });
+  const { data: created, error } = await supabase
+    .from("transfer_jobs")
+    .insert({
+      to_location_id: to,
+      priority,
+      equipment,
+      patient_ref: hn,
+      note: note || null,
+      created_by: user.id,
+    })
+    .select("id")
+    .single();
 
-  if (error) {
+  if (error || !created) {
     console.error("createJob error:", error);
     return { error: "สร้างใบงานไม่สำเร็จ กรุณาลองใหม่อีกครั้ง" };
   }
+
+  // ส่งแจ้งเตือนหลังตอบผู้ใช้แล้ว ไม่ทำให้หน้าจอช้า
+  after(() => notifyJob(created.id, "new", user.id));
 
   redirect("/");
 }

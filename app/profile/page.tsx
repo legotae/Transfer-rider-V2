@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Settings, ChevronRight, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { logout } from "@/app/login/actions";
 import GlassHeader from "@/components/GlassHeader";
 import ChangePasswordForm from "@/components/ChangePasswordForm";
 import SoundSettings from "@/components/SoundSettings";
+import PushSettings from "@/components/PushSettings";
+import LogoutButton from "@/components/LogoutButton";
 
 const roleLabel: Record<string, string> = {
   admin: "แอดมิน",
@@ -24,11 +25,13 @@ export default async function ProfilePage() {
     .eq("id", user!.id)
     .single();
 
+  const role = profile?.role ?? "";
+
   return (
     <main>
       <GlassHeader eyebrow="โปรไฟล์" title={profile?.full_name || "ไม่ระบุชื่อ"}>
         <span className="glass-tiffany mt-3 inline-block rounded-full px-3 py-1 text-xs font-semibold">
-          {roleLabel[profile?.role ?? ""] ?? "ไม่ทราบบทบาท"}
+          {roleLabel[role] ?? "ไม่ทราบบทบาท"}
         </span>
       </GlassHeader>
 
@@ -41,7 +44,7 @@ export default async function ProfilePage() {
           <p className="mt-1 font-medium">{user?.email}</p>
         </div>
 
-        {profile?.role === "admin" && (
+        {role === "admin" && (
           <Link
             href="/admin"
             className="enter glass glass-press glass-sheen flex items-center gap-3 rounded-3xl p-4"
@@ -60,9 +63,9 @@ export default async function ProfilePage() {
           </Link>
         )}
 
-                {(profile?.role === "porter" || profile?.role === "admin") && (
-          <SoundSettings />
-        )}
+        {(role === "porter" || role === "admin") && <SoundSettings />}
+
+        {role && <PushSettings role={role} />}
 
         <Link
           href="/install"
@@ -83,18 +86,7 @@ export default async function ProfilePage() {
 
         <ChangePasswordForm />
 
-        <form
-          action={logout}
-          className="enter"
-          style={{ animationDelay: "200ms" }}
-        >
-          <button
-            type="submit"
-            className="glass glass-press glass-sheen w-full rounded-3xl py-3.5 font-semibold text-rose-500"
-          >
-            ออกจากระบบ
-          </button>
-        </form>
+        <LogoutButton />
       </section>
     </main>
   );

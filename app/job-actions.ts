@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cleanHn, isValidHn, HN_RULE_TEXT } from "@/lib/hn";
 import { PRIORITY_VALUES, EQUIPMENT_VALUES } from "@/lib/job-options";
+import { notifyJob } from "@/lib/push";
 
 const ALLOWED = ["accepted", "heading", "picked_up", "completed"];
 
@@ -34,12 +36,20 @@ export async function advanceJob(
   }
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const { error } = await supabase.rpc("advance_job", {
     p_job_id: jobId,
     p_to: to,
   });
 
   if (error) return toResult(error, "advanceJob");
+
+  if (to === "accepted" || to === "completed") {
+    after(() => notifyJob(jobId, to, user?.id));
+  }
 
   revalidatePath("/", "layout");
   return {};
@@ -50,8 +60,14 @@ export async function cancelJob(jobId: string): Promise<{ error?: string }> {
   if (!jobId) return { error: "คำสั่งไม่ถูกต้อง" };
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const { error } = await supabase.rpc("cancel_job", { p_job_id: jobId });
   if (error) return toResult(error, "cancelJob");
+
+  after(() => notifyJob(jobId, "cancelled", user?.id));
 
   revalidatePath("/", "layout");
   return {};
@@ -104,7 +120,6 @@ export async function updateJob(
   redirect("/");
 }
 
-
 // ===== พนักงานเปล/แอดมิน: ยกเลิกรับงาน (ปล่อยงานคืนให้คนอื่นรับแทน) =====
 const RELEASE_REASON_TEXT: Record<string, string> = {
   busy: "ติดงานอื่น",
@@ -119,12 +134,18 @@ export async function releaseJob(
   if (!jobId) return { error: "คำสั่งไม่ถูกต้อง" };
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const { error } = await supabase.rpc("release_job", {
     p_job_id: jobId,
     p_reason: RELEASE_REASON_TEXT[reason] ?? null,
   });
 
   if (error) return toResult(error, "releaseJob");
+
+  after(() => notifyJob(jobId, "returned", user?.id));
 
   revalidatePath("/", "layout");
   return {};
