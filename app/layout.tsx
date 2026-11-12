@@ -55,7 +55,7 @@ export default async function RootLayout({
   return (
     <html lang="th">
       <body className={`${font.className} antialiased`}>
-        <div className="mx-auto min-h-dvh max-w-2xl pb-32">{children}</div>
+        <div className="app-shell mx-auto min-h-dvh max-w-2xl pb-32">{children}</div>
         <PwaRegister />
         <JobAnnouncer role={role} userId={user?.id ?? null} />
         <BottomNav role={role} />

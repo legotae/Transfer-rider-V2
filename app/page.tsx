@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import AppBar from "@/components/AppBar";
 import JobCard from "@/components/JobCard";
 import LiveRefresh from "@/components/LiveRefresh";
+import ScrollShell from "@/components/ScrollShell";
 import {
   type Job,
   JOB_SELECT,
@@ -62,91 +63,97 @@ export default async function Home() {
   const failed = !!(today.error || active.error);
 
   return (
-    <main>
+    <main data-scroll-page className="flex h-dvh flex-col">
       <LiveRefresh />
-      <AppBar name={me?.full_name ?? ""} role={role} stats={stats} />
 
-      <div className="mt-5 space-y-6 px-4">
-        {failed && (
-          <p className="ios-card px-4 py-3 text-sm text-rose-600">
-            โหลดรายการไม่สำเร็จ กรุณารีเฟรชหน้านี้
-          </p>
-        )}
-
-        {!failed && activeJobs.length === 0 && (
-          <div className="enter ios-card flex flex-col items-center px-6 py-10 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-tiffany-100 text-tiffany-600">
-              <CheckCircle2 size={30} />
-            </span>
-            <p className="mt-3 text-lg font-semibold">ไม่มีงานค้าง</p>
-            <p className="mt-1 text-sm text-navy-500">
-              ตอนนี้ไม่มีงานที่รอรับหรือกำลังดำเนินการ
+      <ScrollShell
+        header={<AppBar name={me?.full_name ?? ""} role={role} stats={stats} />}
+      >
+        <div className="space-y-6 px-4 pt-5">
+          {failed && (
+            <p className="ios-card px-4 py-3 text-sm text-rose-600">
+              โหลดรายการไม่สำเร็จ กรุณารีเฟรชหน้านี้
             </p>
-            <Link
-              href="/history"
-              className="mt-4 text-sm font-semibold text-tiffany-600"
-            >
-              ดูประวัติงาน ›
-            </Link>
-          </div>
-        )}
+          )}
 
-        {waiting.length > 0 && (
-          <section>
-            <div className="mb-2 flex items-center justify-between px-1">
-              <h2 className="text-lg font-bold text-navy-900">
-                รอรับงาน
-                <span className="ml-2 text-sm font-semibold text-navy-500">
-                  {waiting.length}
-                </span>
-              </h2>
-              <Link href="/history" className="text-sm font-semibold text-tiffany-600">
-                ประวัติ ›
+          {!failed && activeJobs.length === 0 && (
+            <div className="enter ios-card flex flex-col items-center px-6 py-10 text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-tiffany-100 text-tiffany-600">
+                <CheckCircle2 size={30} />
+              </span>
+              <p className="mt-3 text-lg font-semibold">ไม่มีงานค้าง</p>
+              <p className="mt-1 text-sm text-navy-500">
+                ตอนนี้ไม่มีงานที่รอรับหรือกำลังดำเนินการ
+              </p>
+              <Link
+                href="/history"
+                className="mt-4 text-sm font-semibold text-tiffany-600"
+              >
+                ดูประวัติงาน ›
               </Link>
             </div>
-            <ul className="space-y-3">
-              {waiting.map((j, i) => (
-                <JobCard
-                  key={j.id}
-                  job={j}
-                  role={role}
-                  userId={user?.id}
-                  delay={200 + i * 60}
-                />
-              ))}
-            </ul>
-          </section>
-        )}
+          )}
 
-        {working.length > 0 && (
-          <section>
-            <div className="mb-2 flex items-center justify-between px-1">
-              <h2 className="text-lg font-bold text-navy-900">
-                กำลังดำเนินการ
-                <span className="ml-2 text-sm font-semibold text-navy-500">
-                  {working.length}
-                </span>
-              </h2>
-              {waiting.length === 0 && (
+          {waiting.length > 0 && (
+            <section>
+              <div className="mb-2 flex items-center justify-between px-1">
+                <h2 className="text-lg font-bold text-navy-900">
+                  รอรับงาน
+                  <span className="ml-2 text-sm font-semibold text-navy-500">
+                    {waiting.length}
+                  </span>
+                </h2>
                 <Link href="/history" className="text-sm font-semibold text-tiffany-600">
                   ประวัติ ›
                 </Link>
-              )}
-            </div>
-            <ul className="space-y-3">
-              {working.map((j, i) => (
-                <JobCard
-                  key={j.id}
-                  job={j}
-                  role={role}
-                  userId={user?.id}
-                  delay={200 + (waiting.length + i) * 60}
-                />
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
+              </div>
+              <ul className="space-y-3">
+                {waiting.map((j, i) => (
+                  <JobCard
+                    key={j.id}
+                    job={j}
+                    role={role}
+                    userId={user?.id}
+                    delay={200 + i * 60}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {working.length > 0 && (
+            <section>
+              <div className="mb-2 flex items-center justify-between px-1">
+                <h2 className="text-lg font-bold text-navy-900">
+                  กำลังดำเนินการ
+                  <span className="ml-2 text-sm font-semibold text-navy-500">
+                    {working.length}
+                  </span>
+                </h2>
+                {waiting.length === 0 && (
+                  <Link
+                    href="/history"
+                    className="text-sm font-semibold text-tiffany-600"
+                  >
+                    ประวัติ ›
+                  </Link>
+                )}
+              </div>
+              <ul className="space-y-3">
+                {working.map((j, i) => (
+                  <JobCard
+                    key={j.id}
+                    job={j}
+                    role={role}
+                    userId={user?.id}
+                    delay={200 + (waiting.length + i) * 60}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </ScrollShell>
     </main>
   );
 }
