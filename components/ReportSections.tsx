@@ -24,6 +24,18 @@ const EQUIPMENT_COLOR: Record<string, string> = {
   oxygen_wheelchair: "bg-tiffany-400",
 };
 
+// สีจางของช่องตัวเลขสรุป (ตระกูลเดียวกับ 4 ช่องหน้าโฮม)
+const TONE = {
+  sky: "border-sky-200/80 bg-sky-100/85 text-sky-900",
+  emerald: "border-emerald-200/80 bg-emerald-100/85 text-emerald-900",
+  slate: "border-slate-200/80 bg-slate-100/90 text-slate-700",
+  amber: "border-amber-200/80 bg-amber-100/85 text-amber-900",
+  indigo: "border-indigo-200/80 bg-indigo-100/85 text-indigo-900",
+  violet: "border-violet-200/80 bg-violet-100/85 text-violet-900",
+  teal: "border-teal-200/80 bg-teal-100/85 text-teal-900",
+  rose: "border-rose-200/80 bg-rose-100/85 text-rose-900",
+};
+
 const fmt = (minutes: number | null) =>
   minutes === null ? "-" : formatDuration(minutes * 60000);
 
@@ -41,10 +53,10 @@ function Section({
 }) {
   return (
     <section
-      className="enter glass break-inside-avoid rounded-3xl p-4"
+      className="enter ios-card break-inside-avoid p-4"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <h2 className="mb-3 text-sm font-semibold">{title}</h2>
+      <h2 className="mb-3 text-sm font-semibold text-navy-900">{title}</h2>
       {children}
     </section>
   );
@@ -61,40 +73,40 @@ export default function ReportSections({
 
   if (r.total === 0) {
     return (
-      <p className="enter glass mx-4 mt-4 rounded-3xl p-6 text-center text-navy-500">
+      <p className="enter ios-card mx-4 mt-4 p-6 text-center text-navy-500">
         ไม่มีงานในช่วงวันที่นี้
       </p>
     );
   }
 
   const kpis = [
-    { label: "สั่งทั้งหมด", value: String(r.total), sub: `${r.perDay.length} วัน`, tone: "glass-navy" },
-    { label: "สำเร็จแล้ว", value: String(r.completed), sub: `${pct(r.completed, r.total)} ของทั้งหมด`, tone: "glass-tiffany" },
-    { label: "ยกเลิก", value: String(r.cancelled), sub: `${pct(r.cancelled, r.total)} ของทั้งหมด`, tone: "glass" },
-    { label: "ยังไม่สำเร็จ", value: String(r.unfinished), sub: "ยังไม่จบและไม่ถูกยกเลิก", tone: "glass" },
+    { label: "สั่งทั้งหมด", value: String(r.total), sub: `${r.perDay.length} วัน`, tone: TONE.sky },
+    { label: "สำเร็จแล้ว", value: String(r.completed), sub: `${pct(r.completed, r.total)} ของทั้งหมด`, tone: TONE.emerald },
+    { label: "ยกเลิก", value: String(r.cancelled), sub: `${pct(r.cancelled, r.total)} ของทั้งหมด`, tone: TONE.slate },
+    { label: "ยังไม่สำเร็จ", value: String(r.unfinished), sub: "ยังไม่จบและไม่ถูกยกเลิก", tone: TONE.amber },
     {
       label: "รอรับงานเฉลี่ย",
       value: fmt(r.accept.mean),
       sub: `มัธยฐาน ${fmt(r.accept.median)} · ${r.accept.count} งาน`,
-      tone: "glass",
+      tone: TONE.indigo,
     },
     {
       label: "เวลาทั้งงานเฉลี่ย",
       value: fmt(r.totalTime.mean),
       sub: `มัธยฐาน ${fmt(r.totalTime.median)} · ${r.totalTime.count} งาน`,
-      tone: "glass",
+      tone: TONE.violet,
     },
     {
       label: "รับงานทันเวลา",
       value: r.onTimeRate === null ? "-" : `${r.onTimeRate}%`,
       sub: `ทัน ${r.onTime} · ช้า ${r.late}`,
-      tone: "glass-tiffany",
+      tone: TONE.teal,
     },
     {
       label: "รับงานช้ากว่ากำหนด",
       value: String(r.late),
       sub: "รวมงานที่ยังไม่มีคนรับและเลยกำหนด",
-      tone: r.late > 0 ? "glass-rose" : "glass",
+      tone: r.late > 0 ? TONE.rose : TONE.slate,
     },
   ];
 
@@ -107,7 +119,7 @@ export default function ReportSections({
         {kpis.map((k, i) => (
           <div
             key={k.label}
-            className={`enter break-inside-avoid rounded-3xl p-4 ${k.tone}`}
+            className={`enter break-inside-avoid rounded-3xl border p-4 ${k.tone}`}
             style={{ animationDelay: `${i * 50}ms` }}
           >
             <p className="text-xs opacity-80">{k.label}</p>

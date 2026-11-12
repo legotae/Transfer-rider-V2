@@ -1,11 +1,10 @@
-import Link from "next/link";
-import { Settings, ChevronRight, Smartphone } from "lucide-react";
+import { Smartphone, Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import GlassHeader from "@/components/GlassHeader";
+import PageShell from "@/components/PageShell";
+import ProfileSettings from "@/components/ProfileSettings";
 import ChangePasswordForm from "@/components/ChangePasswordForm";
-import SoundSettings from "@/components/SoundSettings";
-import PushSettings from "@/components/PushSettings";
 import LogoutButton from "@/components/LogoutButton";
+import { IosSection, IosIcon, IosLinkRow } from "@/components/ios";
 
 const roleLabel: Record<string, string> = {
   admin: "แอดมิน",
@@ -26,68 +25,60 @@ export default async function ProfilePage() {
     .single();
 
   const role = profile?.role ?? "";
+  const name: string = profile?.full_name?.trim() || "ไม่ระบุชื่อ";
+  const initial: string =
+    Array.from(name.replace(/^[เแโไใ]+/, ""))[0]?.toUpperCase() ?? "?";
 
   return (
-    <main>
-      <GlassHeader eyebrow="โปรไฟล์" title={profile?.full_name || "ไม่ระบุชื่อ"}>
-        <span className="glass-tiffany mt-3 inline-block rounded-full px-3 py-1 text-xs font-semibold">
-          {roleLabel[role] ?? "ไม่ทราบบทบาท"}
-        </span>
-      </GlassHeader>
-
-      <section className="mt-4 space-y-3 px-4">
-        <div
-          className="enter glass glass-press rounded-3xl p-4"
-          style={{ animationDelay: "60ms" }}
-        >
-          <p className="text-xs text-navy-500">อีเมล</p>
-          <p className="mt-1 font-medium">{user?.email}</p>
-        </div>
-
-        {role === "admin" && (
-          <Link
-            href="/admin"
-            className="enter glass glass-press glass-sheen flex items-center gap-3 rounded-3xl p-4"
-            style={{ animationDelay: "100ms" }}
-          >
-            <span className="glass-navy flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-              <Settings size={20} />
+    <PageShell eyebrow="Transfer Rider" title="ตั้งค่า">
+      <div className="space-y-6 px-4 pt-5">
+        {/* การ์ดบัญชี แบบ Apple ID */}
+        <section className="enter ios-group">
+          <div className="flex items-center gap-4 p-4">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-tiffany-400 to-navy-700 text-2xl font-bold text-white shadow-md shadow-navy-900/20">
+              {initial}
             </span>
-            <span className="flex-1">
-              <span className="block font-semibold">จัดการระบบ</span>
-              <span className="block text-xs text-navy-500">
-                ผู้ใช้ จุดส่ง และเวลา “รอเกินเวลา”
-              </span>
-            </span>
-            <ChevronRight size={18} className="text-navy-500" />
-          </Link>
-        )}
+            <div className="min-w-0">
+              <p className="truncate text-lg font-bold text-navy-900">{name}</p>
+              <p className="text-sm text-navy-700">
+                {roleLabel[role] ?? "ไม่ทราบบทบาท"}
+              </p>
+              <p className="truncate text-xs text-navy-500">{user?.email}</p>
+            </div>
+          </div>
+        </section>
 
-        {(role === "porter" || role === "admin") && <SoundSettings />}
+        {role && <ProfileSettings role={role} />}
 
-        {role && <PushSettings role={role} />}
-
-        <Link
-          href="/install"
-          className="enter glass glass-press glass-sheen flex items-center gap-3 rounded-3xl p-4"
-          style={{ animationDelay: "130ms" }}
-        >
-          <span className="glass-navy flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-            <Smartphone size={20} />
-          </span>
-          <span className="flex-1">
-            <span className="block font-semibold">ติดตั้งแอปลงเครื่อง</span>
-            <span className="block text-xs text-navy-500">
-              เพิ่มไอคอนบนหน้าจอ เปิดเต็มจอ
-            </span>
-          </span>
-          <ChevronRight size={18} className="text-navy-500" />
-        </Link>
+        <IosSection title="แอป" delay={140}>
+          <IosLinkRow
+            href="/install"
+            icon={
+              <IosIcon tone="bg-tiffany-500">
+                <Smartphone size={18} />
+              </IosIcon>
+            }
+            title="ติดตั้งแอปลงเครื่อง"
+            subtitle="เพิ่มไอคอนบนหน้าจอ เปิดเต็มจอ"
+          />
+          {role === "admin" && (
+            <IosLinkRow
+              href="/admin"
+              icon={
+                <IosIcon tone="bg-navy-700">
+                  <Settings size={18} />
+                </IosIcon>
+              }
+              title="จัดการระบบ"
+              subtitle="ผู้ใช้ จุดส่ง และเวลา “รอเกินเวลา”"
+            />
+          )}
+        </IosSection>
 
         <ChangePasswordForm />
 
         <LogoutButton />
-      </section>
-    </main>
+      </div>
+    </PageShell>
   );
 }

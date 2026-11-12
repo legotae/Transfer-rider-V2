@@ -23,14 +23,17 @@ export default function LogoutButton() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={handle}
-      disabled={pending}
-      className="enter glass glass-press glass-sheen w-full rounded-3xl py-3.5 font-semibold text-rose-500 disabled:opacity-60"
-      style={{ animationDelay: "200ms" }}
-    >
-      {pending ? "กำลังออกจากระบบ..." : "ออกจากระบบ"}
-    </button>
+    <section className="enter" style={{ animationDelay: "200ms" }}>
+      <div className="ios-group">
+        <button
+          type="button"
+          onClick={handle}
+          disabled={pending}
+          className="ios-row justify-center font-semibold text-rose-500 disabled:opacity-60"
+        >
+          {pending ? "กำลังออกจากระบบ..." : "ออกจากระบบ"}
+        </button>
+      </div>
+    </section>
   );
 }

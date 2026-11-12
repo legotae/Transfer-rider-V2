@@ -206,3 +206,185 @@ body:has([data-scroll-page]) .app-shell {
     0 10px 28px rgba(31, 51, 80, 0.3),
     inset 0 -1px 0 rgba(255, 255, 255, 0.25);
 }
+
+
+/* ===== UI v2 ส่วนที่ 2: หน้าตั้งค่าแบบ iPhone / หัวหน้าย่อตัว / พิมพ์ ===== */
+
+/* หัวหน้าที่ย่อตัวได้: ข้อความเล็กและส่วนเสริมพับเก็บ ชื่อหน้าเล็กลง */
+.bar-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.4s var(--smooth),
+    opacity 0.3s ease;
+}
+
+.bar-fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bar-title {
+  font-size: 1.5rem;
+  transition: font-size 0.4s var(--smooth);
+}
+
+[data-collapsed="1"] .bar-fold {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+[data-collapsed="1"] .bar-title {
+  font-size: 1.15rem;
+}
+
+/* พับ/ขยายแบบกดเปิด (เช่น เปลี่ยนรหัสผ่าน) */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.45s var(--smooth),
+    opacity 0.3s ease;
+}
+
+.fold[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* กลุ่มรายการแบบหน้าตั้งค่า iPhone */
+.ios-group {
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 1.4rem;
+  box-shadow:
+    0 1px 2px rgba(31, 51, 80, 0.06),
+    0 8px 24px rgba(31, 51, 80, 0.08);
+  overflow: hidden;
+}
+
+.ios-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  text-align: left;
+  transition: background-color 0.2s ease;
+}
+
+/* เส้นคั่นเริ่มหลังไอคอน (เหมือน iOS) */
+.ios-row:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 3.75rem;
+  right: 0;
+  height: 1px;
+  background: rgba(31, 51, 80, 0.09);
+}
+
+.ios-row.plain:not(:first-child)::before {
+  left: 1rem;
+}
+
+button.ios-row:active,
+a.ios-row:active {
+  background: rgba(31, 51, 80, 0.07);
+}
+
+.ios-icon {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.6rem;
+  color: #fff;
+}
+
+/* สวิตช์แบบ iOS */
+.ios-toggle {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+}
+
+.ios-toggle input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ios-switch,
+.ios-toggle-track {
+  position: relative;
+  display: block;
+  width: 3.1rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  border: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(120, 130, 150, 0.35);
+  transition:
+    background-color 0.3s ease,
+    opacity 0.2s ease;
+}
+
+.ios-switch::after,
+.ios-toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.9rem - 4px);
+  height: calc(1.9rem - 4px);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 0.45s var(--spring);
+}
+
+.ios-switch[aria-checked="true"],
+.ios-toggle input:checked + .ios-toggle-track {
+  background: #0abab5;
+}
+
+.ios-switch[aria-checked="true"]::after,
+.ios-toggle input:checked + .ios-toggle-track::after {
+  transform: translateX(1.2rem);
+}
+
+.ios-switch:disabled {
+  opacity: 0.45;
+}
+
+/* พิมพ์: การ์ดและกลุ่มรายการแบบใหม่พื้นขาว */
+@media print {
+  .ios-card,
+  .ios-group {
+    background: #fff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid #dde5ef !important;
+  }
+}

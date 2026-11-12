@@ -33,7 +33,7 @@ export default async function YearlySection({
   return (
     <div className="mt-3 px-4">
       <section
-        className="enter glass break-inside-avoid rounded-3xl p-4"
+        className="enter ios-card break-inside-avoid p-4"
         style={{ animationDelay: "900ms" }}
       >
         <h2 className="mb-3 text-sm font-semibold">ยอดรายปี</h2>
