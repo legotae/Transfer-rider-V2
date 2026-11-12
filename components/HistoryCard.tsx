@@ -124,7 +124,7 @@ export default function HistoryCard({
               return (
                 <li key={`${e.status}-${e.changed_at}`} className="relative">
                   <span
-                    className={`absolute -left-[1.4rem] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white/90 ${dotClass[e.status] ?? "bg-navy-500"
+                    className={`absolute left-[1.4rem] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white/90 ${dotClass[e.status] ?? "bg-navy-500"
                       }`}
                   />
                   <p className="text-xs font-semibold text-navy-900">

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Thai } from "next/font/google";
 import "./globals.css";
+import "./ui-v2.css";
 import BottomNav from "@/components/BottomNav";
 import PwaRegister from "@/components/PwaRegister";
 import JobAnnouncer from "@/components/JobAnnouncer";

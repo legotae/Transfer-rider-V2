@@ -8,12 +8,10 @@ export default function GlassHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="enter px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-      <div className="glass-navy rounded-[2rem] px-5 pb-6 pt-7">
-        <p className="text-sm text-navy-100">{eyebrow}</p>
-        <h1 className="mt-1 text-2xl font-bold">{title}</h1>
-        {children}
-      </div>
+    <header className="appbar px-5 pb-6 pt-[max(1.5rem,env(safe-area-inset-top))]">
+      <p className="text-xs font-medium text-white/80">{eyebrow}</p>
+      <h1 className="mt-0.5 text-2xl font-bold leading-tight">{title}</h1>
+      {children}
     </header>
   );
 }

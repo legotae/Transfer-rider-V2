@@ -1,14 +1,23 @@
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import GlassHeader from "@/components/GlassHeader";
+import AppBar from "@/components/AppBar";
 import JobCard from "@/components/JobCard";
 import LiveRefresh from "@/components/LiveRefresh";
 import {
   type Job,
   JOB_SELECT,
+  ACTIVE_STATUSES,
+  PRIORITY_WEIGHT,
   startOfTodayBangkok,
   computeStats,
 } from "@/lib/jobs";
+
+// เรียงตามความเร่งด่วนก่อน แล้วงานที่รอนานสุดขึ้นก่อน
+function byPriorityThenAge(a: Job, b: Job) {
+  const w = (PRIORITY_WEIGHT[a.priority] ?? 9) - (PRIORITY_WEIGHT[b.priority] ?? 9);
+  return w !== 0 ? w : Date.parse(a.created_at) - Date.parse(b.created_at);
+}
 
 export default async function Home() {
   const supabase = await createClient();
@@ -19,83 +28,125 @@ export default async function Home() {
 
   const { data: me } = await supabase
     .from("profiles")
-    .select("role")
+    .select("full_name, role")
     .eq("id", user!.id)
     .single();
 
   const role = me?.role ?? null;
 
-  const { data, error } = await supabase
-    .from("transfer_jobs")
-    .select(JOB_SELECT)
-    .is("deleted_at", null)
-    .gte("created_at", startOfTodayBangkok())
-    .order("created_at", { ascending: false });
+  // 4 ยอดนับเฉพาะวันนี้ / รายการด้านล่างแสดงงานที่ยังไม่จบทั้งหมด (รวมงานค้างจากวันก่อน)
+  const [today, active] = await Promise.all([
+    supabase
+      .from("transfer_jobs")
+      .select(JOB_SELECT)
+      .is("deleted_at", null)
+      .gte("created_at", startOfTodayBangkok()),
+    supabase
+      .from("transfer_jobs")
+      .select(JOB_SELECT)
+      .is("deleted_at", null)
+      .in("status", ACTIVE_STATUSES)
+      .order("created_at", { ascending: true })
+      .limit(200),
+  ]);
 
-  if (error) console.error("load jobs error:", error);
+  if (today.error) console.error("load today jobs error:", today.error);
+  if (active.error) console.error("load active jobs error:", active.error);
 
-  const jobs = (data ?? []) as unknown as Job[];
-  const stats = computeStats(jobs);
+  const stats = computeStats((today.data ?? []) as unknown as Job[]);
+  const activeJobs = (active.data ?? []) as unknown as Job[];
 
-  const cards = [
-    { type: "total", label: "สั่งทั้งหมด", value: stats.total, tone: "glass-navy" },
-    { type: "completed", label: "สำเร็จแล้ว", value: stats.completed, tone: "glass-tiffany" },
-    { type: "unfinished", label: "ยังไม่สำเร็จ", value: stats.unfinished, tone: "glass text-navy-900" },
-    { type: "overdue", label: "รอเกินเวลา", value: stats.overdue, tone: "glass-rose" },
-  ];
+  const waiting = activeJobs.filter((j) => j.status === "pending").sort(byPriorityThenAge);
+  const working = activeJobs.filter((j) => j.status !== "pending").sort(byPriorityThenAge);
+
+  const failed = !!(today.error || active.error);
 
   return (
     <main>
       <LiveRefresh />
-      <GlassHeader eyebrow="Transfer Rider" title="ภาพรวมวันนี้" />
+      <AppBar name={me?.full_name ?? ""} role={role} stats={stats} />
 
-      <section className="mt-4 grid grid-cols-2 gap-3 px-4">
-        {cards.map((c, i) => (
-          <Link
-            key={c.type}
-            href={`/stats/${c.type}`}
-            className={`enter glass-press glass-sheen block rounded-3xl p-4 ${c.tone}`}
-            style={{ animationDelay: `${i * 70}ms` }}
-          >
-            <p className="text-sm opacity-80">{c.label}</p>
-            <p className="mt-1 text-3xl font-bold">{c.value}</p>
-            <p className="mt-1 text-[11px] opacity-60">ดูรายละเอียด ›</p>
-          </Link>
-        ))}
-      </section>
-
-      <section className="mt-6 px-4">
-        <div className="mb-3 flex items-center justify-between px-1">
-          <h2 className="text-lg font-semibold">รายการงานวันนี้</h2>
-          <Link href="/history" className="text-sm font-semibold text-tiffany-600">
-            ประวัติทั้งหมด ›
-          </Link>
-        </div>
-
-        {error && (
-          <p className="glass mb-3 rounded-2xl px-4 py-3 text-sm text-rose-600">
+      <div className="mt-5 space-y-6 px-4">
+        {failed && (
+          <p className="ios-card px-4 py-3 text-sm text-rose-600">
             โหลดรายการไม่สำเร็จ กรุณารีเฟรชหน้านี้
           </p>
         )}
 
-        {jobs.length === 0 && !error ? (
-          <p className="enter glass rounded-3xl p-6 text-center text-navy-500">
-            ยังไม่มีงานวันนี้
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {jobs.map((j, i) => (
-              <JobCard
-                key={j.id}
-                job={j}
-                role={role}
-                userId={user?.id}
-                delay={280 + i * 60}
-              />
-            ))}
-          </ul>
+        {!failed && activeJobs.length === 0 && (
+          <div className="enter ios-card flex flex-col items-center px-6 py-10 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-tiffany-100 text-tiffany-600">
+              <CheckCircle2 size={30} />
+            </span>
+            <p className="mt-3 text-lg font-semibold">ไม่มีงานค้าง</p>
+            <p className="mt-1 text-sm text-navy-500">
+              ตอนนี้ไม่มีงานที่รอรับหรือกำลังดำเนินการ
+            </p>
+            <Link
+              href="/history"
+              className="mt-4 text-sm font-semibold text-tiffany-600"
+            >
+              ดูประวัติงาน ›
+            </Link>
+          </div>
         )}
-      </section>
+
+        {waiting.length > 0 && (
+          <section>
+            <div className="mb-2 flex items-center justify-between px-1">
+              <h2 className="text-lg font-bold text-navy-900">
+                รอรับงาน
+                <span className="ml-2 text-sm font-semibold text-navy-500">
+                  {waiting.length}
+                </span>
+              </h2>
+              <Link href="/history" className="text-sm font-semibold text-tiffany-600">
+                ประวัติ ›
+              </Link>
+            </div>
+            <ul className="space-y-3">
+              {waiting.map((j, i) => (
+                <JobCard
+                  key={j.id}
+                  job={j}
+                  role={role}
+                  userId={user?.id}
+                  delay={200 + i * 60}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {working.length > 0 && (
+          <section>
+            <div className="mb-2 flex items-center justify-between px-1">
+              <h2 className="text-lg font-bold text-navy-900">
+                กำลังดำเนินการ
+                <span className="ml-2 text-sm font-semibold text-navy-500">
+                  {working.length}
+                </span>
+              </h2>
+              {waiting.length === 0 && (
+                <Link href="/history" className="text-sm font-semibold text-tiffany-600">
+                  ประวัติ ›
+                </Link>
+              )}
+            </div>
+            <ul className="space-y-3">
+              {working.map((j, i) => (
+                <JobCard
+                  key={j.id}
+                  job={j}
+                  role={role}
+                  userId={user?.id}
+                  delay={200 + (waiting.length + i) * 60}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </main>
   );
 }
