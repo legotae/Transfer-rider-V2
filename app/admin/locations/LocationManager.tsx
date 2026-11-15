@@ -27,7 +27,7 @@ function Row({ loc, onMsg }: { loc: Loc; onMsg: (m: Msg) => void }) {
   }
 
   return (
-    <li className={`glass rounded-2xl p-3 ${loc.is_active ? "" : "opacity-70"}`}>
+    <li className={`ios-card p-3 ${loc.is_active ? "" : "opacity-70"}`}>
       <div className="flex gap-2">
         <input
           value={name}
@@ -40,7 +40,7 @@ function Row({ loc, onMsg }: { loc: Loc; onMsg: (m: Msg) => void }) {
             type="button"
             disabled={pending}
             onClick={() => run(() => renameLocation(loc.id, name))}
-            className="glass-navy glass-press shrink-0 rounded-xl px-4 text-sm font-semibold disabled:opacity-60"
+            className="tint-ink ios-press shrink-0 rounded-xl px-4 text-sm font-semibold disabled:opacity-60"
           >
             บันทึก
           </button>
@@ -65,6 +65,9 @@ export default function LocationManager({ locations }: { locations: Loc[] }) {
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, startTransition] = useTransition();
 
+  const shown = locations.filter((l) => l.is_active);
+  const hidden = locations.filter((l) => !l.is_active);
+
   function add(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
@@ -81,7 +84,7 @@ export default function LocationManager({ locations }: { locations: Loc[] }) {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={add} className="enter glass space-y-3 rounded-3xl p-4">
+      <form onSubmit={add} className="enter ios-card space-y-3 p-4">
         <p className="text-sm font-semibold">เพิ่มจุดส่งใหม่</p>
         <div className="flex gap-2">
           <input
@@ -95,7 +98,7 @@ export default function LocationManager({ locations }: { locations: Loc[] }) {
           <button
             type="submit"
             disabled={pending}
-            className="glass-tiffany glass-press flex shrink-0 items-center gap-1 rounded-xl px-4 text-sm font-semibold disabled:opacity-60"
+            className="tint-sky ios-press flex shrink-0 items-center gap-1 rounded-xl px-4 text-sm font-semibold disabled:opacity-60"
           >
             <Plus size={16} />
             เพิ่ม
@@ -117,24 +120,39 @@ export default function LocationManager({ locations }: { locations: Loc[] }) {
 
       <section>
         <h2 className="mb-2 px-1 text-sm font-semibold text-navy-500">
-          จุดส่งทั้งหมด · {locations.length}
+          จุดส่งที่แสดงอยู่ · {shown.length}
         </h2>
-        {locations.length === 0 ? (
-          <p className="glass rounded-3xl p-4 text-center text-sm text-navy-500">
-            ยังไม่มีจุดส่ง
+        {shown.length === 0 ? (
+          <p className="ios-card p-4 text-center text-sm text-navy-500">
+            ยังไม่มีจุดส่งที่แสดงอยู่
           </p>
         ) : (
           <ul className="space-y-2">
-            {locations.map((l) => (
+            {shown.map((l) => (
               <Row key={l.id} loc={l} onMsg={setMsg} />
             ))}
           </ul>
         )}
-        <p className="mt-3 px-1 text-[11px] text-navy-500">
-          ไม่มีปุ่มลบ เพราะใบงานเก่าอ้างถึงจุดส่งเหล่านี้ ใช้ &quot;ซ่อน&quot; แทน
-          ใบงานเก่ายังแสดงชื่อปกติ
-        </p>
       </section>
+
+      {/* ที่ซ่อนไว้ อยู่ข้างล่าง */}
+      {hidden.length > 0 && (
+        <section>
+          <h2 className="mb-2 px-1 text-sm font-semibold text-navy-500">
+            ซ่อนไว้ · {hidden.length}
+          </h2>
+          <ul className="space-y-2">
+            {hidden.map((l) => (
+              <Row key={l.id} loc={l} onMsg={setMsg} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className="px-1 text-[11px] text-navy-500">
+        ไม่มีปุ่มลบ เพราะใบงานเก่าอ้างถึงจุดส่งเหล่านี้ ใช้ &quot;ซ่อน&quot; แทน
+        ใบงานเก่ายังแสดงชื่อปกติ
+      </p>
     </div>
   );
 }

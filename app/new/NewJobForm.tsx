@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { MapPin, ScanLine, Send, TriangleAlert } from "lucide-react";
 import { createJob } from "./actions";
 import HnScanner from "./HnScanner";
+import SearchSelect from "@/components/SearchSelect";
 import { HN_MAX_LENGTH } from "@/lib/hn";
 import { statusLabel, formatTime } from "@/lib/jobs";
 
@@ -115,7 +116,7 @@ export default function NewJobForm({
         value={confirmDup ? "1" : "0"}
       />
 
-      <div className="enter glass space-y-5 rounded-[2rem] p-5">
+      <div className="enter glass space-y-5 rounded-4xl p-5">
         {/* จุดรับ = ชื่อบัญชีที่ล็อกอิน */}
         <div className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/50 px-4 py-3">
           <span className="glass-tiffany flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
@@ -219,23 +220,14 @@ export default function NewJobForm({
           <label htmlFor="to" className="mb-1.5 block text-sm font-medium">
             จุดส่ง
           </label>
-          <select
+            <SearchSelect
             id="to"
             name="to_location_id"
-            required
+            options={locations.map((l) => ({ value: String(l.id), label: l.name }))}
             value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="glass-input w-full rounded-2xl px-4 py-3.5"
-          >
-            <option value="" disabled>
-              เลือกจุดส่ง...
-            </option>
-            {locations.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
+            onChange={setTo}
+            placeholder="พิมพ์เพื่อค้นหาจุดส่ง..."
+          />
         </div>
 
         {/* ความเร่งด่วน */}

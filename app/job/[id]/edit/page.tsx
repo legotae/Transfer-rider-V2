@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import GlassHeader from "@/components/GlassHeader";
+import PageShell from "@/components/PageShell";
+import BackLink from "@/components/BackLink";
 import EditJobForm from "./EditJobForm";
 
 export default async function EditJobPage({
@@ -43,23 +44,30 @@ export default async function EditJobPage({
       ? open
       : job.created_by === user.id && job.status === "pending";
 
+  const back = <BackLink href="/" label="กลับหน้าแรก" />;
+
   if (!allowed) {
     return (
-      <main>
-        <GlassHeader eyebrow="แก้ไขใบงาน" title={job.job_no} />
-        <div className="enter glass mx-4 mt-4 rounded-3xl p-6 text-center">
-          <p className="font-medium">แก้ไขใบงานนี้ไม่ได้แล้ว</p>
-          <p className="mt-1 text-sm text-navy-500">
-            อาจมีพนักงานรับงานไปแล้ว งานจบหรือถูกยกเลิก หรือไม่ใช่งานของหน่วยคุณ
-          </p>
-          <Link
-            href="/"
-            className="glass-navy glass-press mt-4 inline-block rounded-2xl px-6 py-3 font-semibold"
-          >
-            กลับหน้าแรก
-          </Link>
+      <PageShell
+        eyebrow="แก้ไขใบงาน"
+        title={job.job_no}
+        headerExtra={back}
+      >
+        <div className="px-4 pt-5">
+          <div className="enter ios-card p-6 text-center">
+            <p className="font-medium">แก้ไขใบงานนี้ไม่ได้แล้ว</p>
+            <p className="mt-1 text-sm text-navy-500">
+              อาจมีพนักงานรับงานไปแล้ว งานจบหรือถูกยกเลิก หรือไม่ใช่งานของหน่วยคุณ
+            </p>
+            <Link
+              href="/"
+              className="tint-ink ios-press mt-4 inline-block rounded-2xl px-6 py-3 font-semibold"
+            >
+              กลับหน้าแรก
+            </Link>
+          </div>
         </div>
-      </main>
+      </PageShell>
     );
   }
 
@@ -70,9 +78,8 @@ export default async function EditJobPage({
     .order("name");
 
   return (
-    <main>
-      <GlassHeader eyebrow="แก้ไขใบงาน" title={job.job_no} />
-      <div className="mt-4">
+    <PageShell eyebrow="แก้ไขใบงาน" title={job.job_no} headerExtra={back}>
+      <div className="pt-5">
         <EditJobForm
           job={{
             id: job.id,
@@ -85,6 +92,6 @@ export default async function EditJobPage({
           locations={locations ?? []}
         />
       </div>
-    </main>
+    </PageShell>
   );
 }

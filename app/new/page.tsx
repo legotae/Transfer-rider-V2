@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import GlassHeader from "@/components/GlassHeader";
+import PageShell from "@/components/PageShell";
 import NewJobForm from "./NewJobForm";
 
 export default async function NewJobPage() {
@@ -28,14 +28,13 @@ export default async function NewJobPage() {
     .order("name");
 
   return (
-    <main>
-      <GlassHeader eyebrow="Transfer Rider" title="ส่งงานเปลใหม่" />
-      <div className="mt-4">
+    <PageShell eyebrow="Transfer Rider" title="ส่งงานเปลใหม่">
+      <div className="pt-5">
         <NewJobForm
           senderName={profile?.full_name?.trim() ?? ""}
           locations={locations ?? []}
         />
       </div>
-    </main>
+    </PageShell>
   );
 }

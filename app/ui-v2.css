@@ -521,3 +521,21 @@ body:has([data-bare-page]) .app-shell {
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     inset 0 -1px 0 rgba(0, 0, 0, 0.12);
 }
+
+
+/* ===== ช่องเลือกแบบพิมพ์ค้นหาได้ ===== */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pop-in {
+  transform-origin: top;
+  animation: pop-in 0.28s var(--spring) both;
+}

@@ -5,6 +5,7 @@ import { useCallback, useState, useActionState } from "react";
 import { ScanLine, Save } from "lucide-react";
 import { updateJob } from "@/app/job-actions";
 import HnScanner from "@/app/new/HnScanner";
+import SearchSelect from "@/components/SearchSelect";
 import { HN_MAX_LENGTH } from "@/lib/hn";
 import { priorityOptions, equipmentOptions } from "@/lib/job-options";
 
@@ -44,7 +45,7 @@ export default function EditJobForm({
     <form action={formAction} className="space-y-4 px-4">
       <input type="hidden" name="job_id" value={job.id} />
 
-      <div className="enter glass space-y-5 rounded-[2rem] p-5">
+      <div className="enter glass space-y-5 rounded-4x p-5">
         {/* HN */}
         <div>
           <label htmlFor="patient_ref" className="mb-1.5 block text-sm font-medium">
@@ -90,23 +91,14 @@ export default function EditJobForm({
           <label htmlFor="to" className="mb-1.5 block text-sm font-medium">
             จุดส่ง
           </label>
-          <select
+            <SearchSelect
             id="to"
             name="to_location_id"
-            required
+            options={locations.map((l) => ({ value: String(l.id), label: l.name }))}
             value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="glass-input w-full rounded-2xl px-4 py-3.5"
-          >
-            <option value="" disabled>
-              เลือกจุดส่ง...
-            </option>
-            {locations.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
+            onChange={setTo}
+            placeholder="พิมพ์เพื่อค้นหาจุดส่ง..."
+          />
         </div>
 
         {/* ความเร่งด่วน */}

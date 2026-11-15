@@ -14,6 +14,7 @@ type Props = {
   lastSignIn: string;
   isSelf: boolean;
   adminReady: boolean;
+  extra?: string;
 };
 
 type Msg = { type: "ok" | "error"; text: string } | null;
@@ -59,7 +60,12 @@ export default function UserCard(p: Props) {
             {p.isSelf ? " (คุณ)" : ""}
           </p>
           <p className="truncate text-xs text-navy-500">{p.email || "-"}</p>
-          <p className="text-[11px] text-navy-500">เข้าล่าสุด: {p.lastSignIn}</p>
+            <p className="text-[11px] text-navy-500">เข้าล่าสุด: {p.lastSignIn}</p>
+          {p.extra && (
+            <p className="text-[11px] font-semibold text-navy-700">
+              บทบาทเดิม: {p.extra}
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {!p.isActive && (
