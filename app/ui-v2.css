@@ -388,3 +388,136 @@ a.ios-row:active {
     border: 1px solid #dde5ef !important;
   }
 }
+
+
+/* ===== หน้า login + ฟอนต์ชื่อแอป ===== */
+.font-brand {
+  font-family: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* หน้าเต็มจอที่ไม่ใช้กรอบความกว้างของแอป (เช่น หน้า login) */
+body:has([data-bare-page]) .app-shell {
+  max-width: none;
+  padding-bottom: 0;
+}
+
+.login-bg {
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgba(10, 186, 181, 0.35) 0%, rgba(10, 186, 181, 0) 60%),
+    linear-gradient(160deg, #0f1c30 0%, #1f3350 38%, #2f4b73 72%, #0d6f86 100%);
+}
+
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-card {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-20deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.login-rise {
+  animation: login-rise 0.8s var(--smooth) both;
+}
+
+.login-pop {
+  animation: login-pop 0.9s var(--spring) both;
+}
+
+.login-sheet {
+  animation: login-sheet 0.95s var(--spring) 0.15s both;
+}
+
+@media (min-width: 768px) {
+  .login-sheet {
+    animation-name: login-card;
+    animation-timing-function: var(--smooth);
+  }
+}
+
+.shake {
+  animation: shake 0.45s ease both;
+}
+
+.icon-pop {
+  display: inline-flex;
+  animation: icon-pop 0.35s var(--spring) both;
+}
+
+/* ปุ่มหลักสีทิฟฟานี่ -> น้ำเงินด้าน */
+.tint-brand {
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, rgba(10, 186, 181, 0.96), rgba(47, 75, 115, 0.98));
+  box-shadow:
+    0 14px 30px rgba(10, 150, 170, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}

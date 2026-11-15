@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Thai } from "next/font/google";
+import { Noto_Sans_Thai, Exo_2 } from "next/font/google";
 import "./globals.css";
 import "./ui-v2.css";
 import BottomNav from "@/components/BottomNav";
@@ -10,6 +10,14 @@ import { createClient } from "@/lib/supabase/server";
 const font = Noto_Sans_Thai({
   subsets: ["thai", "latin"],
   weight: ["400", "500", "600", "700"],
+});
+
+// ฟอนต์ชื่อแอป (เปลี่ยนเป็น Orbitron หรือ Sora ได้ที่นี่)
+const brand = Exo_2({
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  style: ["normal", "italic"],
+  variable: "--font-brand",
 });
 
 export const metadata: Metadata = {
@@ -54,7 +62,7 @@ export default async function RootLayout({
 
   return (
     <html lang="th">
-      <body className={`${font.className} antialiased`}>
+      <body className={`${font.className} ${brand.variable} antialiased`}>
         <div className="app-shell mx-auto min-h-dvh max-w-2xl pb-32">{children}</div>
         <PwaRegister />
         <JobAnnouncer role={role} userId={user?.id ?? null} />

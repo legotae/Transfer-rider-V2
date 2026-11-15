@@ -1,7 +1,14 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+
+const COOKIE_BASE = {
+  path: "/",
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+};
 
 export async function login(
   _prev: { error?: string } | undefined,
@@ -9,6 +16,7 @@ export async function login(
 ) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const remember = formData.get("remember") === "on";
 
   if (!email || !password) {
     return { error: "กรุณากรอกอีเมลและรหัสผ่าน" };
@@ -17,8 +25,8 @@ export async function login(
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
-    if (error) {
-        return { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" };
+  if (error) {
+    return { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" };
   }
 
   // เช็กว่าบัญชียังเปิดใช้งานอยู่
@@ -34,6 +42,18 @@ export async function login(
   if (!profile?.is_active) {
     await supabase.auth.signOut();
     return { error: "บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อแอดมิน" };
+  }
+
+  // จดจำเครื่องนี้หรือไม่ (ไม่จดจำ = ปิดเบราว์เซอร์แล้วต้องล็อกอินใหม่)
+  const jar = await cookies();
+  jar.set("tr_remember", remember ? "1" : "0", {
+    ...COOKIE_BASE,
+    maxAge: 60 * 60 * 24 * 400,
+  });
+  if (remember) {
+    jar.delete("tr_alive");
+  } else {
+    jar.set("tr_alive", "1", COOKIE_BASE); // คุกกี้ชั่วคราว หายเมื่อปิดเบราว์เซอร์
   }
 
   redirect("/");

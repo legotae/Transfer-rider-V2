@@ -25,7 +25,16 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  // ห้ามใส่โค้ดอื่นคั่นระหว่างบรรทัดบนกับบรรทัดนี้
+  // เครื่องที่ไม่ได้ติ๊ก "จดจำ": คุกกี้ชั่วคราว tr_alive จะหายเมื่อปิดเบราว์เซอร์
+  // ถ้าเปิดใหม่แล้วไม่มีคุกกี้นี้ ให้ออกจากระบบเฉพาะเครื่องนี้ (ไม่กระทบเครื่องอื่นของบัญชีเดียวกัน)
+  const sessionOnly =
+    request.cookies.get("tr_remember")?.value === "0" &&
+    !request.cookies.get("tr_alive");
+  if (sessionOnly) {
+    await supabase.auth.signOut({ scope: "local" });
+  }
+
+  // ห้ามใส่โค้ดอื่นคั่นระหว่างการสร้าง supabase กับบรรทัดนี้ (นอกจากบล็อกด้านบน)
   const { data } = await supabase.auth.getClaims();
   const isLoggedIn = !!data?.claims;
   const isLoginPage = request.nextUrl.pathname.startsWith("/login");

@@ -65,7 +65,7 @@ export default function AppBar({
           <p className="truncate text-xs text-white/80">
             Hello, {name.trim() || "ผู้ใช้"}
           </p>
-          <h1 className="truncate text-xl font-bold leading-tight">
+            <h1 className="font-brand truncate text-xl font-extrabold italic leading-tight">
             Transfer Rider
           </h1>
         </div>
