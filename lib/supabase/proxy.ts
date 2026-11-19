@@ -34,9 +34,12 @@ export async function updateSession(request: NextRequest) {
     await supabase.auth.signOut({ scope: "local" });
   }
 
-  // ห้ามใส่โค้ดอื่นคั่นระหว่างการสร้าง supabase กับบรรทัดนี้ (นอกจากบล็อกด้านบน)
-  const { data } = await supabase.auth.getClaims();
-  const isLoggedIn = !!data?.claims;
+  // ถามเซิร์ฟเวอร์ Supabase จริงว่าผู้ใช้ยังล็อกอินอยู่ไหม (ตรงกับที่หน้าเว็บใช้)
+  // ไม่อ่านแค่บัตรในเครื่อง เพราะบัตรที่ถูกยกเลิกไปแล้วอาจยังไม่หมดอายุ
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const isLoggedIn = !!user;
   const isLoginPage = request.nextUrl.pathname.startsWith("/login");
 
   if (!isLoggedIn && !isLoginPage) {
