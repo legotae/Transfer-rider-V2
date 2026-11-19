@@ -50,7 +50,7 @@ export default function BottomNav({ role }: { role: string | null }) {
               <Icon
                 size={22}
                 strokeWidth={active ? 2.4 : 2}
-                className="relative transition-transform duration-500 [transition-timing-function:var(--spring)] group-hover:scale-110 group-active:scale-90"
+                className="relative transition-transform duration-500 ease-(--spring) group-hover:scale-110 group-active:scale-90"
               />
 
               {/* label ขยายด้วยเทคนิค grid 0fr → 1fr (animate ความกว้างได้ลื่น ไม่ต้องรู้ขนาดล่วงหน้า) */}
@@ -84,7 +84,7 @@ export default function BottomNav({ role }: { role: string | null }) {
           <Plus
             size={28}
             strokeWidth={2.6}
-            className="transition-transform duration-500 [transition-timing-function:var(--spring)] group-hover:rotate-90"
+            className="transition-transform duration-500 ease-(--spring) group-hover:rotate-90"
           />
         </Link>
       )}

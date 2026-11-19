@@ -539,3 +539,57 @@ body:has([data-bare-page]) .app-shell {
   transform-origin: top;
   animation: pop-in 0.28s var(--spring) both;
 }
+
+
+/* ===== Bottom sheet แบบ iOS ===== */
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes sheet-out {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.sheet-panel {
+  animation: sheet-in 0.55s var(--spring) backwards;
+}
+
+.sheet-panel.is-closing {
+  animation: sheet-out 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.sheet-backdrop {
+  animation: backdrop-in 0.3s ease backwards;
+}
+
+.sheet-backdrop.is-closing {
+  animation: backdrop-out 0.3s ease forwards;
+}

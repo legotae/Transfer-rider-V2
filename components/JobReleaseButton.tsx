@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Undo2 } from "lucide-react";
+import { Undo2, Check } from "lucide-react";
+import BottomSheet from "@/components/BottomSheet";
 import { releaseJob } from "@/app/job-actions";
 
 const reasons = [
@@ -22,78 +23,81 @@ export default function JobReleaseButton({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function confirmRelease() {
+  function confirmRelease(close: () => void) {
     setError(null);
     startTransition(async () => {
       const res = await releaseJob(jobId, reason);
       if (res.error) setError(res.error);
-      else setOpen(false);
+      else close();
     });
   }
 
   return (
     <div className="mt-2">
-      {!open ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="glass glass-press flex w-full items-center justify-center gap-1.5 rounded-2xl py-2.5 text-sm font-semibold text-amber-700"
-        >
-          <Undo2 size={16} />
-          ยกเลิกรับงาน (ให้คนอื่นรับแทน)
-        </button>
-      ) : (
-        <div className="rounded-2xl border border-amber-200/80 bg-amber-50/85 p-3">
-          <p className="text-sm font-medium text-amber-800">
-            ปล่อยงาน {jobNo} คืน ?
-          </p>
-          <p className="mt-0.5 text-xs text-amber-700/80">
-            งานจะกลับเป็น &quot;รอรับงาน&quot; และพนักงานคนอื่นกดรับแทนได้
-          </p>
+      <button
+        type="button"
+        onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
+        className="glass glass-press flex w-full items-center justify-center gap-1.5 rounded-2xl py-2.5 text-sm font-semibold text-amber-700"
+      >
+        <Undo2 size={16} />
+        ยกเลิกรับงาน (ให้คนอื่นรับแทน)
+      </button>
 
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {reasons.map((r) => (
-              <button
-                key={r.value}
-                type="button"
-                aria-pressed={reason === r.value}
-                onClick={() => setReason(r.value)}
-                className={`chip-choice rounded-full px-3 py-1.5 text-xs font-semibold ${
-                  reason === r.value
-                    ? "bg-amber-400 text-amber-950"
-                    : "bg-white/70 text-navy-700"
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
+      {open && (
+        <BottomSheet title={`ปล่อยงาน ${jobNo} คืน ?`} onClose={() => setOpen(false)}>
+          {(close) => (
+            <div>
+              <p className="text-center text-sm text-navy-500">
+                งานจะกลับเป็น &quot;รอรับงาน&quot; และพนักงานคนอื่นกดรับแทนได้
+              </p>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => setOpen(false)}
-              className="glass glass-press rounded-xl py-2 text-sm font-semibold text-navy-700 disabled:opacity-60"
-            >
-              ไม่ปล่อย
-            </button>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={confirmRelease}
-              className="glass-rose glass-press rounded-xl py-2 text-sm font-semibold disabled:opacity-60"
-            >
-              {pending ? "กำลังทำ..." : "ยืนยันปล่อยงาน"}
-            </button>
-          </div>
-        </div>
-      )}
+              <p className="mt-4 px-1 text-xs font-semibold text-navy-500">เหตุผล</p>
+              <div className="ios-group mt-1.5">
+                {reasons.map((r) => (
+                  <button
+                    key={r.value}
+                    type="button"
+                    onClick={() => setReason(r.value)}
+                    className="ios-row plain"
+                  >
+                    <span className="flex-1 font-medium text-navy-900">{r.label}</span>
+                    {reason === r.value && (
+                      <Check size={18} className="shrink-0 text-tiffany-600" />
+                    )}
+                  </button>
+                ))}
+              </div>
 
-      {error && (
-        <p className="mt-2 rounded-xl bg-rose-100/80 px-3 py-2 text-xs text-rose-600">
-          {error}
-        </p>
+              {error && (
+                <p className="mt-3 rounded-xl bg-rose-100/80 px-3 py-2 text-center text-xs text-rose-600">
+                  {error}
+                </p>
+              )}
+
+              <div className="mt-5 space-y-2">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => confirmRelease(close)}
+                  className="glass-rose ios-press w-full rounded-2xl py-3.5 font-semibold disabled:opacity-60"
+                >
+                  {pending ? "กำลังทำ..." : "ยืนยันปล่อยงาน"}
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={close}
+                  className="ios-card ios-press w-full py-3.5 font-semibold text-navy-700"
+                >
+                  ไม่ปล่อย
+                </button>
+              </div>
+            </div>
+          )}
+        </BottomSheet>
       )}
     </div>
   );

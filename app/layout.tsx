@@ -24,9 +24,9 @@ export const metadata: Metadata = {
   title: "Transfer Rider",
   description: "ระบบสั่งงานพนักงานเปล",
   manifest: "/manifest.json",
-  icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/apple-icon.png",
+    icons: {
+    icon: "/icons/icon-192.png?v=2",
+    apple: "/icons/apple-icon.png?v=2",
   },
   appleWebApp: {
     capable: true,

@@ -2,8 +2,37 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Pencil, Ban, Trash2 } from "lucide-react";
+import { Pencil, Ban, Trash2, type LucideIcon } from "lucide-react";
+import BottomSheet from "@/components/BottomSheet";
 import { cancelJob, deleteJob } from "@/app/job-actions";
+
+type Kind = "cancel" | "delete";
+
+const COPY: Record<
+  Kind,
+  {
+    title: (jobNo: string) => string;
+    body: string;
+    confirm: string;
+    keep: string;
+    Icon: LucideIcon;
+  }
+> = {
+  cancel: {
+    title: (no) => `ยกเลิกใบงาน ${no} ?`,
+    body: "พนักงานเปลที่รับงานนี้อยู่จะเห็นว่างานถูกยกเลิก และย้อนกลับไม่ได้",
+    confirm: "ยืนยันยกเลิกงาน",
+    keep: "ไม่ยกเลิก",
+    Icon: Ban,
+  },
+  delete: {
+    title: (no) => `ลบใบงาน ${no} ?`,
+    body: "ใบงานจะถูกซ่อนจากรายการ (ระบบเก็บประวัติไว้ให้แอดมินตรวจสอบ)",
+    confirm: "ยืนยันลบ",
+    keep: "ไม่ลบ",
+    Icon: Trash2,
+  },
+};
 
 export default function JobManageButtons({
   jobId,
@@ -18,54 +47,25 @@ export default function JobManageButtons({
   canCancel: boolean;
   canDelete: boolean;
 }) {
-  const [confirming, setConfirming] = useState<"cancel" | "delete" | null>(null);
+  const [sheet, setSheet] = useState<Kind | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function run(kind: "cancel" | "delete") {
+  function run(kind: Kind, close: () => void) {
     setError(null);
     startTransition(async () => {
-      const res =
-        kind === "cancel" ? await cancelJob(jobId) : await deleteJob(jobId);
+      const res = kind === "cancel" ? await cancelJob(jobId) : await deleteJob(jobId);
       if (res.error) setError(res.error);
-      setConfirming(null);
+      else close();
     });
   }
 
-  // ขั้นยืนยันก่อนทำจริง
-  if (confirming) {
-    const isDelete = confirming === "delete";
-    return (
-      <div className="mt-3 rounded-2xl border border-rose-200/80 bg-rose-50/80 p-3">
-        <p className="text-sm font-medium text-rose-700">
-          {isDelete ? `ลบใบงาน ${jobNo} ?` : `ยกเลิกใบงาน ${jobNo} ?`}
-        </p>
-        <p className="mt-0.5 text-xs text-rose-600/80">
-          {isDelete
-            ? "ใบงานจะถูกซ่อนจากรายการ (ระบบเก็บประวัติไว้ให้แอดมินตรวจสอบ)"
-            : "พนักงานเปลที่รับงานนี้อยู่จะเห็นว่างานถูกยกเลิก"}
-        </p>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => setConfirming(null)}
-            className="glass glass-press rounded-xl py-2 text-sm font-semibold text-navy-700 disabled:opacity-60"
-          >
-            ไม่ทำ
-          </button>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => run(confirming)}
-            className="glass-rose glass-press rounded-xl py-2 text-sm font-semibold disabled:opacity-60"
-          >
-            {pending ? "กำลังทำ..." : isDelete ? "ยืนยันลบ" : "ยืนยันยกเลิก"}
-          </button>
-        </div>
-      </div>
-    );
+  function openSheet(kind: Kind) {
+    setError(null);
+    setSheet(kind);
   }
+
+  const c = sheet ? COPY[sheet] : null;
 
   return (
     <div className="mt-3">
@@ -82,7 +82,7 @@ export default function JobManageButtons({
         {canCancel && (
           <button
             type="button"
-            onClick={() => setConfirming("cancel")}
+            onClick={() => openSheet("cancel")}
             className="glass glass-press flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-amber-700"
           >
             <Ban size={14} />
@@ -92,7 +92,7 @@ export default function JobManageButtons({
         {canDelete && (
           <button
             type="button"
-            onClick={() => setConfirming("delete")}
+            onClick={() => openSheet("delete")}
             className="glass glass-press flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600"
           >
             <Trash2 size={14} />
@@ -101,10 +101,43 @@ export default function JobManageButtons({
         )}
       </div>
 
-      {error && (
-        <p className="mt-2 rounded-xl bg-rose-100/80 px-3 py-2 text-xs text-rose-600">
-          {error}
-        </p>
+      {sheet && c && (
+        <BottomSheet title={c.title(jobNo)} onClose={() => setSheet(null)}>
+          {(close) => (
+            <div>
+              <div className="mx-auto mt-1 flex h-14 w-14 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+                <c.Icon size={28} />
+              </div>
+
+              <p className="mt-3 text-center text-sm text-navy-500">{c.body}</p>
+
+              {error && (
+                <p className="mt-3 rounded-xl bg-rose-100/80 px-3 py-2 text-center text-xs text-rose-600">
+                  {error}
+                </p>
+              )}
+
+              <div className="mt-5 space-y-2">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => run(sheet, close)}
+                  className="glass-rose ios-press w-full rounded-2xl py-3.5 font-semibold disabled:opacity-60"
+                >
+                  {pending ? "กำลังทำ..." : c.confirm}
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={close}
+                  className="ios-card ios-press w-full py-3.5 font-semibold text-navy-700"
+                >
+                  {c.keep}
+                </button>
+              </div>
+            </div>
+          )}
+        </BottomSheet>
       )}
     </div>
   );

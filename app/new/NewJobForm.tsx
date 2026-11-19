@@ -7,6 +7,7 @@ import { MapPin, ScanLine, Send, TriangleAlert } from "lucide-react";
 import { createJob } from "./actions";
 import HnScanner from "./HnScanner";
 import SearchSelect from "@/components/SearchSelect";
+import BottomSheet from "@/components/BottomSheet";
 import { HN_MAX_LENGTH } from "@/lib/hn";
 import { statusLabel, formatTime } from "@/lib/jobs";
 
@@ -84,6 +85,8 @@ export default function NewJobForm({
   const [note, setNote] = useState("");
   const [scanning, setScanning] = useState(false);
   const [confirmDup, setConfirmDup] = useState(false);
+  // ผลลัพธ์ที่ผู้ใช้ปิดแผ่นเตือนไปแล้ว (ถ้ากดส่งอีกครั้งจะได้ผลลัพธ์ใหม่ แผ่นจึงขึ้นอีก)
+  const [dismissed, setDismissed] = useState<typeof state>(undefined);
 
   // ทุกครั้งที่ HN เปลี่ยน ให้ล้างการยืนยันส่งซ้ำของ HN เดิม
   const changeHn = useCallback((value: string) => {
@@ -99,9 +102,13 @@ export default function NewJobForm({
     [changeHn]
   );
 
-  // แสดงกล่องเตือนเมื่อเซิร์ฟเวอร์พบ HN ซ้ำ และ HN ในช่องยังเป็นตัวเดิม
+  // แสดงแผ่นเตือนเมื่อเซิร์ฟเวอร์พบ HN ซ้ำ และ HN ในช่องยังเป็นตัวเดิม
   const duplicates = state?.duplicates ?? [];
-  const showDup = duplicates.length > 0 && state?.hn === hn && !confirmDup;
+  const showDup =
+    duplicates.length > 0 &&
+    state?.hn === hn &&
+    !confirmDup &&
+    state !== dismissed;
 
   function confirmSend() {
     flushSync(() => setConfirmDup(true));
@@ -172,62 +179,27 @@ export default function NewJobForm({
               ? `ยาวเกิน ${HN_MAX_LENGTH} หลัก อาจไม่ใช่ HN (เช่น เป็นเลข AN) กรุณาตรวจอีกครั้ง`
               : "ตรวจ HN ให้ตรงกับผู้ป่วยก่อนส่งงานทุกครั้ง (ไม่ต้องใส่ชื่อผู้ป่วย)"}
           </p>
-
-          {/* คำเตือน HN ซ้ำกับงานที่ยังไม่จบ */}
-          {showDup && (
-            <div className="enter mt-3 rounded-2xl border border-amber-300/70 bg-amber-100/85 p-4 text-amber-900">
-              <div className="flex items-start gap-2.5">
-                <TriangleAlert size={20} className="mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <p className="font-semibold">HN นี้มีงานค้างอยู่แล้ว</p>
-                  <ul className="mt-1.5 space-y-1 text-xs">
-                    {duplicates.map((d) => (
-                      <li key={d.job_no}>
-                        <span className="font-semibold">{d.job_no}</span> ·{" "}
-                        {statusLabel[d.status] ?? d.status} · ส่งโดย {d.sender} ·{" "}
-                        {formatTime(d.created_at)} น.
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-2 text-xs">
-                    ถ้าส่งซ้ำ อาจมีเปลไปรับผู้ป่วยคนเดียวกันสองคัน
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => document.getElementById("patient_ref")?.focus()}
-                  className="glass glass-press rounded-xl py-2.5 text-sm font-semibold text-navy-700"
-                >
-                  ตรวจ HN อีกครั้ง
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmSend}
-                  disabled={pending}
-                  className="glass-rose glass-press rounded-xl py-2.5 text-sm font-semibold disabled:opacity-60"
-                >
-                  ยืนยันส่งซ้ำ
-                </button>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* จุดส่ง */}
         <div>
           <label htmlFor="to" className="mb-1.5 block text-sm font-medium">
             จุดส่ง
-          </label>
-            <SearchSelect
+          </label>         
+          <SearchSelect
             id="to"
             name="to_location_id"
-            options={locations.map((l) => ({ value: String(l.id), label: l.name }))}
+            required
+            options={locations.map((location) => ({
+              value: String(location.id),
+              label: location.name,
+            }))}
             value={to}
             onChange={setTo}
-            placeholder="พิมพ์เพื่อค้นหาจุดส่ง..."
+            placeholder="พิมพ์ชื่อจุดส่ง เช่น X-ray"
+            invalidMessage="กรุณาเลือกจุดส่งจากรายการ"
           />
+
         </div>
 
         {/* ความเร่งด่วน */}
@@ -323,6 +295,70 @@ export default function NewJobForm({
           onDetected={handleDetected}
           onClose={() => setScanning(false)}
         />
+      )}
+
+      {/* แผ่นเตือน HN ซ้ำกับงานที่ยังไม่จบ */}
+      {showDup && (
+        <BottomSheet
+          title="HN นี้กำลังมีงานอยู่"
+          onClose={() => setDismissed(state)}
+        >
+          {(close) => (
+            <div>
+              <div className="mx-auto mt-1 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                <TriangleAlert size={28} />
+              </div>
+
+              <p className="mt-3 text-center text-sm text-navy-500">
+                HN {hn} มีงานที่ยังไม่จบอยู่แล้ว กรุณาตรวจสอบก่อนส่งซ้ำ
+              </p>
+
+              <ul className="ios-group mt-4">
+                {duplicates.map((d) => (
+                  <li key={d.job_no} className="ios-row plain">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-navy-900">
+                        {d.job_no}
+                      </span>
+                      <span className="block text-xs text-navy-500">
+                        {statusLabel[d.status] ?? d.status} · ส่งโดย {d.sender} ·{" "}
+                        {formatTime(d.created_at)} น.
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-3 text-center text-xs text-navy-500">
+                ถ้าส่งซ้ำ อาจมีเปลไปรับผู้ป่วยคนเดียวกันสองคัน
+              </p>
+
+              <div className="mt-5 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    window.setTimeout(
+                      () => document.getElementById("patient_ref")?.focus(),
+                      360
+                    );
+                  }}
+                  className="tint-ink ios-press w-full rounded-2xl py-3.5 font-semibold"
+                >
+                  ตรวจ HN อีกครั้ง
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={confirmSend}
+                  className="glass-rose ios-press w-full rounded-2xl py-3.5 font-semibold disabled:opacity-60"
+                >
+                  ยืนยันส่งซ้ำ
+                </button>
+              </div>
+            </div>
+          )}
+        </BottomSheet>
       )}
     </form>
   );
