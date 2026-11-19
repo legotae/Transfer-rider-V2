@@ -27,7 +27,7 @@ function toResult(
 export async function advanceJob(
   _prev: { error?: string } | undefined,
   formData: FormData
-) {
+): Promise<{ error?: string }> {
   const jobId = String(formData.get("job_id") ?? "");
   const to = String(formData.get("to") ?? "");
 

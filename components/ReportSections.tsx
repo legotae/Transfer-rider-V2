@@ -80,7 +80,7 @@ export default function ReportSections({
   }
 
   const kpis = [
-    { label: "สั่งทั้งหมด", value: String(r.total), sub: `${r.perDay.length} วัน`, tone: TONE.sky },
+    { label: "สั่งทั้งหมด", value: String(r.total), sub: `${r.days} วัน`, tone: TONE.sky },
     { label: "สำเร็จแล้ว", value: String(r.completed), sub: `${pct(r.completed, r.total)} ของทั้งหมด`, tone: TONE.emerald },
     { label: "ยกเลิก", value: String(r.cancelled), sub: `${pct(r.cancelled, r.total)} ของทั้งหมด`, tone: TONE.slate },
     { label: "ยังไม่สำเร็จ", value: String(r.unfinished), sub: "ยังไม่จบและไม่ถูกยกเลิก", tone: TONE.amber },
@@ -110,7 +110,9 @@ export default function ReportSections({
     },
   ];
 
-  const maxPerDay = Math.max(...r.perDay.map((d) => d.value));
+  const monthly = r.granularity === "month";
+  const series = monthly ? r.perMonth : r.perDay;
+  const maxPerDay = Math.max(...series.map((d) => d.value));
   const peak = r.perHour.reduce((a, b) => (b.value > a.value ? b : a));
 
   return (
@@ -129,13 +131,19 @@ export default function ReportSections({
         ))}
       </div>
 
-      <Section title="จำนวนงานรายวัน" delay={420}>
+      <Section
+        title={monthly ? "จำนวนงานรายเดือน" : "จำนวนงานรายวัน"}
+        delay={420}
+      >
         <BarChart
-          data={r.perDay}
-          labelEvery={Math.max(1, Math.ceil(r.perDay.length / 8))}
+          data={series}
+          labelEvery={Math.max(1, Math.ceil(series.length / 8))}
           color="bg-navy-700"
+          unit="งาน"
         />
-        <p className="mt-2 text-xs text-navy-500">สูงสุด {maxPerDay} งาน/วัน</p>
+        <p className="mt-2 text-xs text-navy-500">
+          สูงสุด {maxPerDay} งาน/{monthly ? "เดือน" : "วัน"}
+        </p>
       </Section>
 
       <Section title="ช่วงเวลาที่มีงานเข้ามาก (รายชั่วโมง ที่ส่งงาน)" delay={480}>

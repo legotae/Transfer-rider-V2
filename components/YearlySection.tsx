@@ -9,14 +9,14 @@ import {
 
 export default async function YearlySection({
   year,
-  from,
-  to,
+  query,
   base,
+  note,
 }: {
   year: number;
-  from: string;
-  to: string;
+  query: string; // พารามิเตอร์อื่นของหน้านี้ (ไม่รวม year) เพื่อให้เปลี่ยนปีแล้วตัวกรองไม่หาย
   base: string;
+  note?: string;
 }) {
   const supabase = await createClient();
   const { months, years, failed } = await fetchYearData(supabase, year);
@@ -36,13 +36,14 @@ export default async function YearlySection({
         className="enter ios-card break-inside-avoid p-4"
         style={{ animationDelay: "900ms" }}
       >
-        <h2 className="mb-3 text-sm font-semibold">ยอดรายปี</h2>
+        <h2 className="mb-1 text-sm font-semibold">ยอดรายปี</h2>
+        {note && <p className="mb-3 text-[11px] text-navy-500">{note}</p>}
 
-        <div className="no-print mb-3 flex flex-wrap gap-2">
+        <div className="no-print mb-3 mt-2 flex flex-wrap gap-2">
           {chips.map((y) => (
             <Link
               key={y}
-              href={`${base}?from=${from}&to=${to}&year=${y}`}
+              href={`${base}?${query ? `${query}&` : ""}year=${y}`}
               className={`chip-choice rounded-full px-3 py-1.5 text-xs font-semibold ${
                 y === year ? "glass-navy" : "glass text-navy-700"
               }`}

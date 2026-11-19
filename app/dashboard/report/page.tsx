@@ -4,10 +4,16 @@ import { ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import PrintButton from "@/components/PrintButton";
 import ReportSections from "@/components/ReportSections";
-import { formatDayLabel } from "@/lib/dates";
-import { parseRange, fetchReportJobs, buildReport } from "@/lib/report";
-import { parseYear } from "@/lib/report-year";
 import YearlySection from "@/components/YearlySection";
+import { formatDayLabel } from "@/lib/dates";
+import {
+  resolveScope,
+  loadReport,
+  buildReport,
+  scopeLabels,
+  scopeParams,
+} from "@/lib/report";
+import { parseYear } from "@/lib/report-year";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -17,8 +23,6 @@ export default async function ReportPage({
   searchParams: Promise<Params>;
 }) {
   const sp = await searchParams;
-  const { from, to } = parseRange(sp);
-  const year = parseYear(sp);
 
   const supabase = await createClient();
   const {
@@ -32,13 +36,37 @@ export default async function ReportPage({
     .eq("id", user.id)
     .single();
 
-  // ส่งออกได้เฉพาะแอดมินและผู้สั่งงาน
-  if (me?.role !== "admin" && me?.role !== "dispatcher") {
+  const role = me?.role ?? null;
+  if (role !== "admin" && role !== "dispatcher" && role !== "porter") {
     redirect("/dashboard");
   }
 
-  const { rows, truncated, failed } = await fetchReportJobs(supabase, from, to);
-  const report = buildReport(rows, from, to);
+  const scope = await resolveScope(supabase, sp, role);
+  const year = parseYear(sp);
+
+  const { rows, truncated, failed } = await loadReport(
+    supabase,
+    scope,
+    role,
+    user.id
+  );
+  const report = buildReport(rows, scope.from, scope.to);
+  const labels = await scopeLabels(supabase, scope, role);
+  const hasFilters = role === "admin" && Object.keys(scope.filters).length > 0;
+
+  const baseParams = scopeParams(scope, role);
+  const query = baseParams.toString();
+  const backParams = new URLSearchParams(baseParams);
+  backParams.set("year", String(year));
+
+  const periodText =
+    scope.mode === "year"
+      ? `ปี พ.ศ. ${scope.y + 543}`
+      : scope.mode === "all"
+        ? `ทั้งหมด · ${formatDayLabel(scope.from)} – ${formatDayLabel(scope.to)}`
+        : scope.from === scope.to
+          ? formatDayLabel(scope.from)
+          : `${formatDayLabel(scope.from)} – ${formatDayLabel(scope.to)}`;
 
   const generated = new Date().toLocaleString("th-TH", {
     timeZone: "Asia/Bangkok",
@@ -50,7 +78,7 @@ export default async function ReportPage({
     <main>
       <div className="no-print flex flex-wrap items-center gap-2 px-4 pt-4">
         <Link
-          href={`/dashboard?from=${from}&to=${to}`}
+          href={`/dashboard?${backParams.toString()}`}
           className="glass glass-press flex items-center gap-1 rounded-2xl px-4 py-3 text-sm font-semibold text-navy-700"
         >
           <ChevronLeft size={16} />
@@ -66,12 +94,12 @@ export default async function ReportPage({
         <h1 className="text-xl font-bold text-navy-900">
           รายงานสรุปงานเปล · Transfer Rider
         </h1>
-        <p className="mt-1 text-sm text-navy-700">
-          ช่วงวันที่{" "}
-          {from === to
-            ? formatDayLabel(from)
-            : `${formatDayLabel(from)} – ${formatDayLabel(to)}`}
-        </p>
+        <p className="mt-1 text-sm text-navy-700">{periodText}</p>
+        {labels.length > 0 && (
+          <p className="mt-1 text-xs font-medium text-navy-700">
+            ตัวกรอง: {labels.join(" · ")}
+          </p>
+        )}
         <p className="text-xs text-navy-500">
           จัดทำเมื่อ {generated}
           {me?.full_name ? ` โดย ${me.full_name}` : ""}
@@ -80,7 +108,7 @@ export default async function ReportPage({
 
       {truncated && (
         <p className="mx-4 mt-3 rounded-2xl border border-amber-300 px-4 py-3 text-xs text-amber-700">
-          ข้อมูลมากเกิน 20,000 งาน รายงานนี้แสดงเฉพาะส่วนแรก
+          ข้อมูลมากเกิน 50,000 งาน รายงานนี้แสดงเฉพาะส่วนแรก
         </p>
       )}
 
@@ -89,10 +117,16 @@ export default async function ReportPage({
           โหลดข้อมูลไม่สำเร็จ กรุณารีเฟรชหน้านี้
         </p>
       ) : (
-        <ReportSections report={report} showPorters />
+        <ReportSections report={report} showPorters={role !== "porter"} />
       )}
 
-      <YearlySection year={year} from={from} to={to} base="/dashboard/report" />
+      {role !== "porter" && !hasFilters && (
+        <YearlySection
+          year={year}
+          query={query}
+          base="/dashboard/report"
+        />
+      )}
 
       <p className="mt-6 px-5 text-center text-[11px] text-navy-500">
         รายงานนี้ไม่มี HN และข้อมูลระบุตัวผู้ป่วย
