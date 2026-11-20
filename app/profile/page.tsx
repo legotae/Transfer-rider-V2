@@ -1,4 +1,4 @@
-import { Smartphone, Settings } from "lucide-react";
+import { Smartphone, Settings, Monitor } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import PageShell from "@/components/PageShell";
 import ProfileSettings from "@/components/ProfileSettings";
@@ -61,6 +61,18 @@ export default async function ProfilePage() {
             title="ติดตั้งแอปลงเครื่อง"
             subtitle="เพิ่มไอคอนบนหน้าจอ เปิดเต็มจอ"
           />
+          {(role === "porter" || role === "admin") && (
+            <IosLinkRow
+              href="/board"
+              icon={
+                <IosIcon tone="bg-indigo-500">
+                  <Monitor size={18} />
+                </IosIcon>
+              }
+              title="จอประกาศ"
+              subtitle="โหมดจอรวมสำหรับห้องพนักงานเปล ตัวใหญ่ กันจอดับ พูดประกาศ"
+            />
+          )}
           {role === "admin" && (
             <IosLinkRow
               href="/admin"

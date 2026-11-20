@@ -23,6 +23,11 @@ function subscribe(cb: () => void) {
 const getNow = () => Math.floor(Date.now() / 1000) * 1000;
 const getServerNow = () => 0;
 
+// เวลาปัจจุบัน (มิลลิวินาที) อัปเดตทุกวินาที ค่า 0 = ยังไม่พร้อม (ตอนเรนเดอร์ฝั่งเซิร์ฟเวอร์)
+export function useNow(): number {
+  return useSyncExternalStore(subscribe, getNow, getServerNow);
+}
+
 function format(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(total / 3600);
@@ -36,12 +41,16 @@ export default function LiveTimer({
   since,
   until = null,
   dueAt = null,
+  size = "sm",
+  onDark = false,
 }: {
   since: string;
   until?: string | null; // ถ้ามีค่า = งานจบแล้ว เวลาหยุดนิ่ง
   dueAt?: string | null; // ถ้ามีค่าและเลยกำหนด ตัวเลขเป็นสีแดง
+  size?: "sm" | "lg";
+  onDark?: boolean; // ใช้บนพื้นเข้ม (จอประกาศ)
 }) {
-  const now = useSyncExternalStore(subscribe, getNow, getServerNow);
+  const now = useNow();
 
   const running = !until;
   const ready = !running || now > 0;
@@ -49,17 +58,36 @@ export default function LiveTimer({
   const elapsed = end - Date.parse(since);
   const late = running && !!dueAt && now > Date.parse(dueAt);
 
+  const color = late
+    ? onDark
+      ? "text-rose-300"
+      : "text-rose-600"
+    : running
+      ? onDark
+        ? "text-white"
+        : "text-navy-700"
+      : onDark
+        ? "text-white/70"
+        : "text-navy-500";
+
+  const iconColor = late
+    ? onDark
+      ? "text-rose-300"
+      : "text-rose-500"
+    : running
+      ? "text-tiffany-500"
+      : onDark
+        ? "text-white/60"
+        : "text-navy-500";
+
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs font-semibold tabular-nums ${
-        late ? "text-rose-600" : running ? "text-navy-700" : "text-navy-500"
-      }`}
+      className={`inline-flex items-center gap-1 tabular-nums ${
+        size === "lg" ? "text-3xl font-bold" : "text-xs font-semibold"
+      } ${color}`}
       title={running ? "เวลาตั้งแต่สั่งงาน (นับสด)" : "เวลารวมตั้งแต่สั่งงานจนจบ"}
     >
-      <Timer
-        size={14}
-        className={late ? "text-rose-500" : running ? "text-tiffany-500" : "text-navy-500"}
-      />
+      <Timer size={size === "lg" ? 26 : 14} className={iconColor} />
       {ready ? format(elapsed) : "--:--"}
     </span>
   );

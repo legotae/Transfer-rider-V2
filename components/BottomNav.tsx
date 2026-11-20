@@ -15,7 +15,9 @@ export default function BottomNav({ role }: { role: string | null }) {
   const pathname = usePathname();
 
   // ไม่แสดงในหน้า login หรือเมื่อยังไม่ล็อกอิน
-  if (!role || pathname.startsWith("/login")) return null;
+  if (!role || pathname.startsWith("/login") || pathname.startsWith("/board")) {
+    return null;
+  }
 
   // เฉพาะผู้สั่งงานและแอดมินที่สร้างใบงานได้
   const canCreate = role === "dispatcher" || role === "admin";
@@ -31,9 +33,8 @@ export default function BottomNav({ role }: { role: string | null }) {
               href={href}
               aria-label={label}
               aria-current={active ? "page" : undefined}
-              className={`group relative flex h-11 items-center justify-center rounded-full px-3 transition-colors duration-300 ${
-                active ? "text-white" : "text-navy-500 hover:text-navy-900"
-              }`}
+              className={`group relative flex h-11 items-center justify-center rounded-full px-3 transition-colors duration-300 ${active ? "text-white" : "text-navy-500 hover:text-navy-900"
+                }`}
             >
               {/* เม็ดกระจกพื้นหลัง: โผล่ขึ้นมาแบบ spring เมื่อ active */}
               <span

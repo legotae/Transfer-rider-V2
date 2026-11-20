@@ -23,11 +23,18 @@ type EditableJob = {
 export default function EditJobForm({
   job,
   locations,
+  action,
+  backHref,
 }: {
   job: EditableJob;
   locations: Location[];
+  action?: typeof updateJob;
+  backHref?: string;
 }) {
-  const [state, formAction, pending] = useActionState(updateJob, undefined);
+  const [state, formAction, pending] = useActionState(
+    action ?? updateJob,
+    undefined
+  );
 
   const [hn, setHn] = useState(job.patient_ref ?? "");
   const [to, setTo] = useState(job.to_location_id ? String(job.to_location_id) : "");
@@ -74,11 +81,10 @@ export default function EditJobForm({
             </button>
           </div>
           <p
-            className={`mt-1.5 px-1 text-xs ${
-              hn.length > HN_MAX_LENGTH
+            className={`mt-1.5 px-1 text-xs ${hn.length > HN_MAX_LENGTH
                 ? "font-medium text-rose-500"
                 : "text-navy-500"
-            }`}
+              }`}
           >
             {hn.length > HN_MAX_LENGTH
               ? `ยาวเกิน ${HN_MAX_LENGTH} หลัก อาจไม่ใช่ HN กรุณาตรวจอีกครั้ง`
@@ -91,7 +97,7 @@ export default function EditJobForm({
           <label htmlFor="to" className="mb-1.5 block text-sm font-medium">
             จุดส่ง
           </label>
-            <SearchSelect
+          <SearchSelect
             id="to"
             name="to_location_id"
             options={locations.map((l) => ({ value: String(l.id), label: l.name }))}
@@ -182,7 +188,7 @@ export default function EditJobForm({
       </button>
 
       <Link
-        href="/"
+        href={backHref ?? "/"}
         className="glass glass-press block rounded-2xl py-3.5 text-center font-medium text-navy-500"
       >
         ยกเลิก
