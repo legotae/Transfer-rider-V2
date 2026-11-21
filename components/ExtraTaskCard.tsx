@@ -11,7 +11,7 @@ import { formatTime } from "@/lib/jobs";
 export default function ExtraTaskCard({
   task: t,
   canAct = false,
-  showPorter = false,
+  showPorter = true,
   delay = 0,
 }: {
   task: ExtraTask;

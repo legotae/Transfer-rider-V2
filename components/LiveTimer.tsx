@@ -20,7 +20,15 @@ function subscribe(cb: () => void) {
   };
 }
 
-const getNow = () => Math.floor(Date.now() / 1000) * 1000;
+let serverOffset = 0;
+
+export function setServerOffset(ms: number) {
+  serverOffset = ms;
+  listeners.forEach((listener) => listener());
+}
+
+const getNow = () =>
+  Math.floor((Date.now() + serverOffset) / 1000) * 1000;
 const getServerNow = () => 0;
 
 // เวลาปัจจุบัน (มิลลิวินาที) อัปเดตทุกวินาที ค่า 0 = ยังไม่พร้อม (ตอนเรนเดอร์ฝั่งเซิร์ฟเวอร์)

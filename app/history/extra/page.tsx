@@ -226,7 +226,7 @@ export default async function ExtraHistoryPage({
                 <ExtraTaskCard
                   key={t.id}
                   task={t}
-                  showPorter={role === "admin"}
+                  showPorter
                   canAct={role === "porter" && t.porter_id === user.id}
                   delay={100 + (gi * 3 + i) * 50}
                 />
