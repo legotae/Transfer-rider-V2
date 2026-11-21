@@ -14,6 +14,8 @@ import {
   scopeParams,
 } from "@/lib/report";
 import { parseYear } from "@/lib/report-year";
+import ExtraSections from "@/components/ExtraSections";
+import { fetchExtraRows, buildExtraReport } from "@/lib/report-extra";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -51,6 +53,8 @@ export default async function ReportPage({
     user.id
   );
   const report = buildReport(rows, scope.from, scope.to);
+  const extraFetched = await fetchExtraRows(supabase, scope, role, user.id);
+  const extraReport = buildExtraReport(extraFetched.rows);
   const labels = await scopeLabels(supabase, scope, role);
   const hasFilters = role === "admin" && Object.keys(scope.filters).length > 0;
 
@@ -118,6 +122,10 @@ export default async function ReportPage({
         </p>
       ) : (
         <ReportSections report={report} showPorters={role !== "porter"} />
+      )}
+
+      {!extraFetched.failed && (
+        <ExtraSections report={extraReport} showPorters={role !== "porter"} />
       )}
 
       {role !== "porter" && !hasFilters && (

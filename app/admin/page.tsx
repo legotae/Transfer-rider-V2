@@ -1,4 +1,4 @@
-import { Users, MapPin, Timer, ClipboardCheck } from "lucide-react";
+import { Users, MapPin, Timer, ClipboardCheck, ListPlus } from "lucide-react";
 import PageShell from "@/components/PageShell";
 import BackLink from "@/components/BackLink";
 import { IosSection, IosIcon, IosLinkRow } from "@/components/ios";
@@ -54,6 +54,16 @@ export default async function AdminHome() {
             }
             title="จัดการงานที่จบแล้ว"
             subtitle="แก้ไขหรือลบงานที่สำเร็จ/ยกเลิก เลือกลบหลายรายการได้"
+          />
+          <IosLinkRow
+            href="/admin/extra"
+            icon={
+              <IosIcon tone="bg-blue-500">
+                <ListPlus size={18} />
+              </IosIcon>
+            }
+            title="จัดการงานเสริมพนักงานเปล"
+            subtitle="เพิ่ม แก้ไข หรือลบรายการงานเสริม"
           />
         </IosSection>
       </div>

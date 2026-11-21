@@ -16,6 +16,8 @@ import {
   scopeParams,
 } from "@/lib/report";
 import { parseYear } from "@/lib/report-year";
+import ExtraSections from "@/components/ExtraSections";
+import { fetchExtraRows, buildExtraReport } from "@/lib/report-extra";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -59,6 +61,8 @@ export default async function DashboardPage({
     user!.id
   );
   const report = buildReport(rows, scope.from, scope.to);
+  const extraFetched = await fetchExtraRows(supabase, scope, role, user!.id);
+  const extraReport = buildExtraReport(extraFetched.rows);
   const labels = await scopeLabels(supabase, scope, role);
   const hasFilters = isAdmin && Object.keys(scope.filters).length > 0;
 
@@ -78,8 +82,7 @@ export default async function DashboardPage({
     ]);
 
     const nameOf = (p: Prof) =>
-      `${p.full_name?.trim() || "ไม่ระบุชื่อ"}${p.role === "admin" ? " (แอดมิน)" : ""}${
-        p.is_active ? "" : " (ปิดใช้งาน)"
+      `${p.full_name?.trim() || "ไม่ระบุชื่อ"}${p.role === "admin" ? " (แอดมิน)" : ""}${p.is_active ? "" : " (ปิดใช้งาน)"
       }`;
 
     const profs = (profRes.data ?? []) as Prof[];
@@ -202,6 +205,18 @@ export default async function DashboardPage({
       </div>
 
       {!failed && <ReportSections report={report} showPorters={showPorters} />}
+
+      {!extraFetched.failed && (
+        <ExtraSections
+          report={extraReport}
+          showPorters={showPorters}
+          note={
+            isAdmin && scope.filters.unitId
+              ? "ตัวกรองตึก/หน่วยไม่ใช้กับงานเสริม (งานเสริมไม่ผูกกับตึก)"
+              : undefined
+          }
+        />
+      )}
 
       <YearlySection
         year={year}

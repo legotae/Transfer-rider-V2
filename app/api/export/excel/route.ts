@@ -13,6 +13,8 @@ import {
   formatTime,
 } from "@/lib/jobs";
 import { bangkokDateOf } from "@/lib/dates";
+import { fetchExtraRows, buildExtraReport } from "@/lib/report-extra";
+import { extraLabel } from "@/lib/extra";
 import { parseYear, fetchYearData, MONTHS_FULL } from "@/lib/report-year";
 
 export const runtime = "nodejs";
@@ -84,6 +86,8 @@ export async function GET(request: Request) {
   if (failed) return new Response("โหลดข้อมูลไม่สำเร็จ", { status: 500 });
 
   const report = buildReport(rows, scope.from, scope.to);
+  const extraFetched = await fetchExtraRows(supabase, scope, role, user.id);
+  const extraReport = buildExtraReport(extraFetched.rows);
   const labels = await scopeLabels(supabase, scope, role);
   const hasFilters = role === "admin" && Object.keys(scope.filters).length > 0;
   const { from, to } = scope;
@@ -312,6 +316,114 @@ export async function GET(request: Request) {
   styleHead(list);
   list.views = [{ state: "frozen", ySplit: 1 }];
   list.autoFilter = { from: "A1", to: "N1" };
+
+    // ===== งานเสริมของพนักงานเปล (ไม่มี HN) =====
+  if (!extraFetched.failed) {
+    const ex = wb.addWorksheet("งานเสริม");
+    ex.columns = [{ width: 30 }, { width: 14 }, { width: 20 }, { width: 20 }];
+
+    ex.addRow(["สรุปงานเสริมของพนักงานเปล (ไม่มี HN)"]).font = { bold: true, size: 13 };
+    if (role === "admin" && scope.filters.unitId) {
+      ex.addRow(["หมายเหตุ: ตัวกรองตึก/หน่วยไม่ใช้กับงานเสริม"]);
+    }
+    if (extraFetched.truncated) {
+      ex.addRow(["หมายเหตุ: ข้อมูลเกิน 50,000 รายการ แสดงเฉพาะส่วนแรก"]);
+    }
+    ex.addRow([]);
+
+    const exSection = (title: string, cols: string[]) => {
+      ex.addRow([]);
+      ex.addRow([title]).font = { bold: true };
+      const h = ex.addRow(cols);
+      h.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      h.fill = headerFill;
+    };
+
+    exSection("ภาพรวม", ["ตัวชี้วัด", "ค่า"]);
+    ex.addRow(["งานเสริมทั้งหมด", extraReport.total]);
+    ex.addRow(["บันทึกทันที", extraReport.instant]);
+    ex.addRow(["จับเวลา", extraReport.timed]);
+    ex.addRow(["กำลังทำอยู่", extraReport.running]);
+
+    exSection("แยกตามรายการ", [
+      "รายการ",
+      "จำนวน",
+      "เวลาเฉลี่ย (นาที)",
+      "เวลามัธยฐาน (นาที)",
+    ]);
+    for (const t of extraReport.byType) {
+      ex.addRow([
+        t.label,
+        t.count,
+        t.category === "timed" ? round1(t.avg) : "-",
+        t.category === "timed" ? round1(t.median) : "-",
+      ]);
+    }
+
+    exSection("แยกตามเวร", ["เวร", "ช่วงเวลา", "จำนวน"]);
+    for (const s of extraReport.shifts) {
+      ex.addRow([`เวร${s.label}`, s.range, s.total]);
+    }
+
+    if (role !== "porter") {
+      exSection("แยกตามพนักงานเปล", [
+        "พนักงานเปล",
+        "จำนวน",
+        "งานจับเวลา",
+        "เวลาเฉลี่ย (นาที)",
+      ]);
+      for (const p of extraReport.porters) {
+        ex.addRow([safe(p.name), p.total, p.timed, round1(p.avg)]);
+      }
+    }
+
+    const exList = wb.addWorksheet("รายการงานเสริม");
+    exList.columns = [
+      { header: "เลขที่", key: "no", width: 12 },
+      { header: "วันที่", key: "date", width: 12 },
+      { header: "เวลาเริ่ม/บันทึก", key: "start", width: 16 },
+      { header: "เวลาจบ", key: "end", width: 12 },
+      { header: "รายการ", key: "type", width: 24 },
+      { header: "ประเภท", key: "cat", width: 14 },
+      { header: "พนักงานเปล", key: "porter", width: 24 },
+      { header: "สถานะ", key: "status", width: 14 },
+      { header: "ใช้เวลา (นาที)", key: "mins", width: 16 },
+      { header: "เวร", key: "shift", width: 10 },
+    ];
+
+    const shiftName: Record<string, string> = {
+      morning: "เช้า",
+      afternoon: "บ่าย",
+      night: "ดึก",
+    };
+
+    for (const r of extraFetched.rows) {
+      exList.addRow({
+        no: r.task_no,
+        date: bangkokDateOf(r.started_at),
+        start: formatTime(r.started_at),
+        end: r.ended_at && r.category === "timed" ? formatTime(r.ended_at) : "",
+        type: extraLabel[r.task_type] ?? r.task_type,
+        cat: r.category === "timed" ? "จับเวลา" : "บันทึกทันที",
+        porter: safe(r.porter?.full_name),
+        status:
+          r.status === "running"
+            ? "กำลังทำ"
+            : r.category === "timed"
+              ? "จบงานแล้ว"
+              : "บันทึกแล้ว",
+        mins:
+          r.category === "timed" && r.ended_at
+            ? (mins(r.started_at, r.ended_at) ?? "")
+            : "",
+        shift: r.shift ? (shiftName[r.shift] ?? "") : "",
+      });
+    }
+
+    styleHead(exList);
+    exList.views = [{ state: "frozen", ySplit: 1 }];
+    exList.autoFilter = { from: "A1", to: "J1" };
+  }
 
   const buffer = await wb.xlsx.writeBuffer();
 
