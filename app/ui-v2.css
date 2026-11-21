@@ -593,3 +593,17 @@ body:has([data-bare-page]) .app-shell {
 .sheet-backdrop.is-closing {
   animation: backdrop-out 0.3s ease forwards;
 }
+
+
+/* ===== ปุ่มสีฟ้าแบบ iOS (ปุ่มบวกของพนักงานเปล) ===== */
+.tint-ios-blue {
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, #3aa0ff, #0a73f0);
+  box-shadow:
+    0 12px 28px rgba(10, 115, 240, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}

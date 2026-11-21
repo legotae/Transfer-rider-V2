@@ -3,6 +3,7 @@ import { CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import AppBar from "@/components/AppBar";
 import JobCard from "@/components/JobCard";
+import ExtraTaskCard from "@/components/ExtraTaskCard";
 import LiveRefresh from "@/components/LiveRefresh";
 import ScrollShell from "@/components/ScrollShell";
 import {
@@ -13,6 +14,7 @@ import {
   startOfTodayBangkok,
   computeStats,
 } from "@/lib/jobs";
+import { EXTRA_SELECT, type ExtraTask } from "@/lib/extra";
 
 // เรียงตามความเร่งด่วนก่อน แล้วงานที่รอนานสุดขึ้นก่อน
 function byPriorityThenAge(a: Job, b: Job) {
@@ -34,9 +36,10 @@ export default async function Home() {
     .single();
 
   const role = me?.role ?? null;
+  const isPorter = role === "porter";
 
   // 4 ยอดนับเฉพาะวันนี้ / รายการด้านล่างแสดงงานที่ยังไม่จบทั้งหมด (รวมงานค้างจากวันก่อน)
-  const [today, active] = await Promise.all([
+  const [today, active, extra] = await Promise.all([
     supabase
       .from("transfer_jobs")
       .select(JOB_SELECT)
@@ -49,18 +52,31 @@ export default async function Home() {
       .in("status", ACTIVE_STATUSES)
       .order("created_at", { ascending: true })
       .limit(200),
+    // งานเสริมที่กำลังทำของพนักงานเปลคนนี้
+    isPorter
+      ? supabase
+          .from("porter_tasks")
+          .select(EXTRA_SELECT)
+          .eq("porter_id", user!.id)
+          .eq("status", "running")
+          .is("deleted_at", null)
+          .order("started_at", { ascending: true })
+      : Promise.resolve(null),
   ]);
 
   if (today.error) console.error("load today jobs error:", today.error);
   if (active.error) console.error("load active jobs error:", active.error);
+  if (extra?.error) console.error("load running extra tasks error:", extra.error);
 
   const stats = computeStats((today.data ?? []) as unknown as Job[]);
   const activeJobs = (active.data ?? []) as unknown as Job[];
+  const extraRunning = (extra?.data ?? []) as unknown as ExtraTask[];
 
   const waiting = activeJobs.filter((j) => j.status === "pending").sort(byPriorityThenAge);
   const working = activeJobs.filter((j) => j.status !== "pending").sort(byPriorityThenAge);
 
   const failed = !!(today.error || active.error);
+  const nothing = activeJobs.length === 0 && extraRunning.length === 0;
 
   return (
     <main data-scroll-page className="flex h-dvh flex-col">
@@ -76,7 +92,7 @@ export default async function Home() {
             </p>
           )}
 
-          {!failed && activeJobs.length === 0 && (
+          {!failed && nothing && (
             <div className="enter ios-card flex flex-col items-center px-6 py-10 text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-tiffany-100 text-tiffany-600">
                 <CheckCircle2 size={30} />
@@ -92,6 +108,35 @@ export default async function Home() {
                 ดูประวัติงาน ›
               </Link>
             </div>
+          )}
+
+          {extraRunning.length > 0 && (
+            <section>
+              <div className="mb-2 flex items-center justify-between px-1">
+                <h2 className="text-lg font-bold text-navy-900">
+                  งานเสริมที่กำลังทำ
+                  <span className="ml-2 text-sm font-semibold text-navy-500">
+                    {extraRunning.length}
+                  </span>
+                </h2>
+                <Link
+                  href="/history/extra"
+                  className="text-sm font-semibold text-tiffany-600"
+                >
+                  ประวัติ ›
+                </Link>
+              </div>
+              <ul className="space-y-3">
+                {extraRunning.map((t, i) => (
+                  <ExtraTaskCard
+                    key={t.id}
+                    task={t}
+                    canAct
+                    delay={200 + i * 60}
+                  />
+                ))}
+              </ul>
+            </section>
           )}
 
           {waiting.length > 0 && (
@@ -114,7 +159,7 @@ export default async function Home() {
                     job={j}
                     role={role}
                     userId={user?.id}
-                    delay={200 + i * 60}
+                    delay={200 + (extraRunning.length + i) * 60}
                   />
                 ))}
               </ul>
@@ -146,7 +191,7 @@ export default async function Home() {
                     job={j}
                     role={role}
                     userId={user?.id}
-                    delay={200 + (waiting.length + i) * 60}
+                    delay={200 + (extraRunning.length + waiting.length + i) * 60}
                   />
                 ))}
               </ul>

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import PageShell from "@/components/PageShell";
 import Segmented from "@/components/Segmented";
+import HistoryTabs from "@/components/HistoryTabs";
 import HistoryCard, { type HistoryEvent } from "@/components/HistoryCard";
 import { type Job, JOB_SELECT } from "@/lib/jobs";
 import {
@@ -169,6 +170,7 @@ export default async function HistoryPage({
   return (
     <PageShell eyebrow="Transfer Rider" title="ประวัติการทำงาน">
       <div className="space-y-4 px-4 pt-5">
+        {(role === "porter" || role === "admin") && <HistoryTabs active="jobs" />}
         <div className="enter">
           <Segmented
             items={quickRanges.map((r) => ({
