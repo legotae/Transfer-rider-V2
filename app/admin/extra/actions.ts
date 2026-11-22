@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { cleanHn, isValidHn, HN_RULE_TEXT } from "@/lib/hn";
 
 const NO_PERMISSION = "ไม่มีสิทธิ์ดำเนินการนี้";
@@ -157,9 +158,20 @@ export async function deleteExtraAdmin(
     return { error: `ลบได้ครั้งละไม่เกิน ${MAX_DELETE} รายการ` };
   }
 
-  const { data, error } = await ctx.supabase.rpc("admin_delete_extra_tasks", {
-    p_ids: clean,
-  });
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (error) {
+    console.error("deleteExtraAdmin admin client error:", error);
+    return { error: "ลบไม่สำเร็จ กรุณาตรวจสอบการตั้งค่าระบบแล้วลองใหม่อีกครั้ง" };
+  }
+
+  const { data, error } = await admin
+    .from("porter_tasks")
+    .update({ deleted_at: new Date().toISOString() })
+    .in("id", clean)
+    .is("deleted_at", null)
+    .select("id");
 
   if (error) {
     console.error("deleteExtraAdmin error:", error);
@@ -167,5 +179,5 @@ export async function deleteExtraAdmin(
   }
 
   revalidatePath("/", "layout");
-  return { deleted: Number(data ?? 0) };
+  return { deleted: data.length };
 }
