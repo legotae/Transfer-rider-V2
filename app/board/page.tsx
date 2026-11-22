@@ -2,9 +2,11 @@ import { redirect } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import LiveRefresh from "@/components/LiveRefresh";
+import BoardRefresh from "@/components/BoardRefresh";
 import BoardClock from "@/components/BoardClock";
 import BoardControls from "@/components/BoardControls";
 import BoardCard from "@/components/BoardCard";
+import BoardExtraCard, { type BoardExtra } from "@/components/BoardExtraCard";
 import {
   type Job,
   JOB_SELECT,
@@ -35,19 +37,29 @@ export default async function BoardPage() {
   // เฉพาะพนักงานเปลและแอดมิน
   if (me?.role !== "porter" && me?.role !== "admin") redirect("/");
 
-  const { data, error } = await supabase
-    .from("transfer_jobs")
-    .select(JOB_SELECT)
-    .is("deleted_at", null)
-    .in("status", ACTIVE_STATUSES)
-    .order("created_at", { ascending: true })
-    .limit(100);
+  const [jobsRes, extraRes] = await Promise.all([
+    supabase
+      .from("transfer_jobs")
+      .select(JOB_SELECT)
+      .is("deleted_at", null)
+      .in("status", ACTIVE_STATUSES)
+      .order("created_at", { ascending: true })
+      .limit(100),
+    // งานเสริมแบบจับเวลาที่กำลังทำของทุกคน (ไม่มี HN)
+    supabase.rpc("board_running_extras"),
+  ]);
 
-  if (error) console.error("load board jobs error:", error);
+  if (jobsRes.error) console.error("load board jobs error:", jobsRes.error);
+  if (extraRes.error) console.error("load board extras error:", extraRes.error);
 
-  const jobs = (data ?? []) as unknown as Job[];
+  const error = jobsRes.error;
+  const jobs = (jobsRes.data ?? []) as unknown as Job[];
+  const extras = (extraRes.data ?? []) as unknown as BoardExtra[];
+
   const waiting = jobs.filter((j) => j.status === "pending").sort(byPriorityThenAge);
   const working = jobs.filter((j) => j.status !== "pending").sort(byPriorityThenAge);
+
+  const nothing = jobs.length === 0 && extras.length === 0;
 
   return (
     <main
@@ -55,6 +67,7 @@ export default async function BoardPage() {
       className="login-bg min-h-dvh px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] text-white md:px-8"
     >
       <LiveRefresh />
+      <BoardRefresh seconds={10} />
 
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-wrap items-start justify-between gap-4">
@@ -77,7 +90,7 @@ export default async function BoardPage() {
           </p>
         )}
 
-        {!error && jobs.length === 0 && (
+        {!error && nothing && (
           <div className="mt-10 flex flex-col items-center rounded-3xl border border-white/15 bg-white/10 px-6 py-16 text-center backdrop-blur-md">
             <CheckCircle2 size={64} className="text-tiffany-300" />
             <p className="mt-4 text-3xl font-bold">ไม่มีงานค้าง</p>
@@ -85,6 +98,22 @@ export default async function BoardPage() {
               ตอนนี้ไม่มีงานที่รอรับหรือกำลังดำเนินการ
             </p>
           </div>
+        )}
+
+        {extras.length > 0 && (
+          <section className="mt-6">
+            <h2 className="mb-3 flex items-baseline gap-3 text-2xl font-bold">
+              งานเสริมที่กำลังทำ
+              <span className="rounded-full bg-white/15 px-3 py-0.5 text-lg">
+                {extras.length}
+              </span>
+            </h2>
+            <ul className="grid gap-3 lg:grid-cols-2">
+              {extras.map((t) => (
+                <BoardExtraCard key={t.id} task={t} />
+              ))}
+            </ul>
+          </section>
         )}
 
         {jobs.length > 0 && (

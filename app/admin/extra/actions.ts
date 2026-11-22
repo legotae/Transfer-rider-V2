@@ -1,10 +1,10 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cleanHn, isValidHn, HN_RULE_TEXT } from "@/lib/hn";
-import { EXTRA_TYPES } from "@/lib/extra";
 
 const NO_PERMISSION = "ไม่มีสิทธิ์ดำเนินการนี้";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,24 +45,39 @@ type Parsed =
       ended: string | null;
     };
 
-function parseForm(formData: FormData): Parsed {
+async function parseForm(
+  supabase: SupabaseClient,
+  formData: FormData
+): Promise<Parsed> {
   const porter = String(formData.get("porter_id") ?? "");
   const type = String(formData.get("task_type") ?? "");
-  const meta = EXTRA_TYPES.find((t) => t.value === type);
   const hn = cleanHn(String(formData.get("patient_ref") ?? ""));
   const started = parseLocal(String(formData.get("started_at") ?? ""));
   const endedRaw = String(formData.get("ended_at") ?? "").trim();
   const ended = endedRaw ? parseLocal(endedRaw) : null;
 
   if (!UUID_RE.test(porter)) return { error: "กรุณาเลือกพนักงานเปล" };
+
+  const { data: meta } = await supabase
+    .from("extra_task_types")
+    .select("category, hn_required")
+    .eq("key", type)
+    .maybeSingle();
+
   if (!meta) return { error: "กรุณาเลือกรายการ" };
-  if (meta.hnRequired && !hn) return { error: "กรุณากรอก HN" };
+  if (meta.hn_required && !hn) return { error: "กรุณากรอก HN" };
   if (hn && !isValidHn(hn)) return { error: HN_RULE_TEXT };
   if (!started) return { error: "กรุณาระบุวันเวลาเริ่ม" };
   if (endedRaw && !ended) return { error: "วันเวลาจบไม่ถูกต้อง" };
   if (ended && ended < started) return { error: "เวลาจบต้องไม่ก่อนเวลาเริ่ม" };
 
-  return { porter, type, hn, started, ended: meta.category === "timed" ? ended : null };
+  return {
+    porter,
+    type,
+    hn,
+    started,
+    ended: meta.category === "timed" ? ended : null,
+  };
 }
 
 function friendly(code: string | undefined, message: string, fallback: string) {
@@ -76,7 +91,7 @@ export async function createExtraAdmin(
   const ctx = await requireAdmin();
   if (!ctx) return { error: NO_PERMISSION };
 
-  const p = parseForm(formData);
+  const p = await parseForm(ctx.supabase, formData);
   if ("error" in p) return { error: p.error };
 
   const { error } = await ctx.supabase.rpc("admin_create_extra_task", {
@@ -106,7 +121,7 @@ export async function updateExtraAdmin(
   const id = String(formData.get("task_id") ?? "");
   if (!UUID_RE.test(id)) return { error: "คำสั่งไม่ถูกต้อง" };
 
-  const p = parseForm(formData);
+  const p = await parseForm(ctx.supabase, formData);
   if ("error" in p) return { error: p.error };
 
   const { error } = await ctx.supabase.rpc("admin_update_extra_task", {

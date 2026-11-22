@@ -10,6 +10,7 @@ import {
   HeartPulse,
   Siren,
   Wind,
+  ClipboardList,
   Check,
   ScanLine,
   Play,
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 import HnScanner from "@/app/new/HnScanner";
 import { HN_MAX_LENGTH } from "@/lib/hn";
-import { EXTRA_TYPES, type ExtraCategory } from "@/lib/extra";
+import type { ExtraCategory, ExtraType } from "@/lib/extra";
 import { createExtraTask } from "../actions";
 
 const VISUAL: Record<string, { Icon: LucideIcon; tone: string }> = {
@@ -36,7 +37,7 @@ const GROUPS: { value: ExtraCategory; label: string }[] = [
   { value: "timed", label: "จับเวลา (เริ่ม-จบงาน)" },
 ];
 
-export default function ExtraTaskForm() {
+export default function ExtraTaskForm({ types }: { types: ExtraType[] }) {
   const [state, formAction, pending] = useActionState(createExtraTask, undefined);
 
   const [group, setGroup] = useState<ExtraCategory>("instant");
@@ -44,8 +45,8 @@ export default function ExtraTaskForm() {
   const [hn, setHn] = useState("");
   const [scanning, setScanning] = useState(false);
 
-  const list = EXTRA_TYPES.filter((t) => t.category === group);
-  const meta = EXTRA_TYPES.find((t) => t.value === type);
+  const list = types.filter((t) => t.category === group);
+  const meta = types.find((t) => t.value === type);
   const hnRequired = meta ? meta.hnRequired : true;
 
   const handleDetected = useCallback((text: string) => {
@@ -85,7 +86,7 @@ export default function ExtraTaskForm() {
         </h2>
         <div className="ios-group">
           {list.map((t) => {
-            const v = VISUAL[t.value];
+            const v = VISUAL[t.value] ?? { Icon: ClipboardList, tone: "bg-navy-500" };
             const selected = type === t.value;
             return (
               <button

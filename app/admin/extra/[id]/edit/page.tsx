@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import BackLink from "@/components/BackLink";
 import { requireAdminPage } from "@/lib/admin-guard";
+import { fetchExtraTypes } from "@/lib/extra";
 import ExtraAdminForm from "../../ExtraAdminForm";
 import { updateExtraAdmin } from "../../actions";
 
@@ -36,6 +37,9 @@ export default async function AdminEditExtraPage({
     label: `${p.full_name?.trim() || "ไม่ระบุชื่อ"}${p.is_active ? "" : " (ปิดใช้งาน)"}`,
   }));
 
+  // แก้ไขรายการเดิม เลือกได้ทุกประเภท (รวมที่ซ่อนอยู่ เพราะรายการเก่าอาจใช้ประเภทที่ซ่อนไปแล้ว)
+  const types = await fetchExtraTypes(supabase, false);
+
   return (
     <PageShell
       eyebrow="แก้ไขงานเสริม"
@@ -46,6 +50,7 @@ export default async function AdminEditExtraPage({
         <ExtraAdminForm
           action={updateExtraAdmin}
           porters={options}
+          types={types}
           backHref="/admin/extra"
           initial={{
             id: task.id,

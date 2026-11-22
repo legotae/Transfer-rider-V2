@@ -1,30 +1,16 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 export type ExtraCategory = "instant" | "timed";
 
-export const EXTRA_TYPES: {
-  value: string;
+// ประเภทงานเสริม (ข้อมูลจากตาราง extra_task_types ที่แอดมินจัดการได้)
+export type ExtraType = {
+  value: string; // รหัสประเภท
   label: string;
   category: ExtraCategory;
   hnRequired: boolean;
-}[] = [
-  // บันทึกทันที
-  { value: "make_card", label: "ทำบัตร", category: "instant", hnRequired: true },
-  { value: "lab", label: "ส่ง Lab", category: "instant", hnRequired: true },
-  { value: "trash", label: "เก็บขยะ", category: "instant", hnRequired: false },
-  {
-    value: "restroom",
-    label: "ส่งผู้ป่วยเข้าห้องน้ำ",
-    category: "instant",
-    hnRequired: true,
-  },
-  // เริ่มงาน - จบงาน
-  { value: "cpr", label: "CPR", category: "timed", hnRequired: true },
-  { value: "ems", label: "ออกเหตุ EMS", category: "timed", hnRequired: true },
-  { value: "ambu", label: "ช่วยบีบ Ambu bag", category: "timed", hnRequired: true },
-];
-
-export const extraLabel: Record<string, string> = Object.fromEntries(
-  EXTRA_TYPES.map((t) => [t.value, t.label])
-);
+  isActive: boolean;
+  sortOrder: number;
+};
 
 export type ExtraTask = {
   id: string;
@@ -37,7 +23,46 @@ export type ExtraTask = {
   started_at: string;
   ended_at: string | null;
   porter: { full_name: string } | null;
+  type: { label: string } | null;
 };
 
 export const EXTRA_SELECT =
-  "id, task_no, porter_id, task_type, category, patient_ref, status, started_at, ended_at, porter:profiles!porter_id(full_name)";
+  "id, task_no, porter_id, task_type, category, patient_ref, status, started_at, ended_at, porter:profiles!porter_id(full_name), type:extra_task_types!task_type(label)";
+
+type TypeRow = {
+  key: string;
+  label: string;
+  category: ExtraCategory;
+  hn_required: boolean;
+  is_active: boolean;
+  sort_order: number;
+};
+
+// ดึงรายการประเภทงานเสริม เรียงตามลำดับที่แอดมินตั้ง
+export async function fetchExtraTypes(
+  supabase: SupabaseClient,
+  activeOnly: boolean
+): Promise<ExtraType[]> {
+  let q = supabase
+    .from("extra_task_types")
+    .select("key, label, category, hn_required, is_active, sort_order")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (activeOnly) q = q.eq("is_active", true);
+
+  const { data, error } = await q;
+  if (error) {
+    console.error("fetchExtraTypes error:", error);
+    return [];
+  }
+
+  return ((data ?? []) as unknown as TypeRow[]).map((r) => ({
+    value: r.key,
+    label: r.label,
+    category: r.category,
+    hnRequired: r.hn_required,
+    isActive: r.is_active,
+    sortOrder: r.sort_order,
+  }));
+}

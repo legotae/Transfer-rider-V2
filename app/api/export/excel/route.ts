@@ -14,7 +14,6 @@ import {
 } from "@/lib/jobs";
 import { bangkokDateOf } from "@/lib/dates";
 import { fetchExtraRows, buildExtraReport } from "@/lib/report-extra";
-import { extraLabel } from "@/lib/extra";
 import { parseYear, fetchYearData, MONTHS_FULL } from "@/lib/report-year";
 
 export const runtime = "nodejs";
@@ -87,7 +86,7 @@ export async function GET(request: Request) {
 
   const report = buildReport(rows, scope.from, scope.to);
   const extraFetched = await fetchExtraRows(supabase, scope, role, user.id);
-  const extraReport = buildExtraReport(extraFetched.rows);
+  const extraReport = buildExtraReport(extraFetched.rows, extraFetched.types);
   const labels = await scopeLabels(supabase, scope, role);
   const hasFilters = role === "admin" && Object.keys(scope.filters).length > 0;
   const { from, to } = scope;
@@ -403,7 +402,7 @@ export async function GET(request: Request) {
         date: bangkokDateOf(r.started_at),
         start: formatTime(r.started_at),
         end: r.ended_at && r.category === "timed" ? formatTime(r.ended_at) : "",
-        type: extraLabel[r.task_type] ?? r.task_type,
+        type: r.type?.label ?? r.task_type,
         cat: r.category === "timed" ? "จับเวลา" : "บันทึกทันที",
         porter: safe(r.porter?.full_name),
         status:

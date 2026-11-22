@@ -62,7 +62,7 @@ export default async function DashboardPage({
   );
   const report = buildReport(rows, scope.from, scope.to);
   const extraFetched = await fetchExtraRows(supabase, scope, role, user!.id);
-  const extraReport = buildExtraReport(extraFetched.rows);
+  const extraReport = buildExtraReport(extraFetched.rows, extraFetched.types);
   const labels = await scopeLabels(supabase, scope, role);
   const hasFilters = isAdmin && Object.keys(scope.filters).length > 0;
 

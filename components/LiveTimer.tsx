@@ -1,40 +1,11 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { Timer } from "lucide-react";
-
-const listeners = new Set<() => void>();
-let ticker: ReturnType<typeof setInterval> | null = null;
-
-function subscribe(cb: () => void) {
-  listeners.add(cb);
-  if (!ticker) {
-    ticker = setInterval(() => listeners.forEach((l) => l()), 1000);
-  }
-  return () => {
-    listeners.delete(cb);
-    if (listeners.size === 0 && ticker) {
-      clearInterval(ticker);
-      ticker = null;
-    }
-  };
-}
-
-let serverOffset = 0;
-
-export function setServerOffset(ms: number) {
-  serverOffset = ms;
-  listeners.forEach((listener) => listener());
-}
-
-const getNow = () =>
-  Math.floor((Date.now() + serverOffset) / 1000) * 1000;
-const getServerNow = () => 0;
-
-// เวลาปัจจุบัน (มิลลิวินาที) อัปเดตทุกวินาที ค่า 0 = ยังไม่พร้อม (ตอนเรนเดอร์ฝั่งเซิร์ฟเวอร์)
-export function useNow(): number {
-  return useSyncExternalStore(subscribe, getNow, getServerNow);
-}
+import {
+  syncServerOffsetToTimestamp,
+  useNow,
+} from "@/components/live-clock";
 
 function format(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -61,9 +32,15 @@ export default function LiveTimer({
   const now = useNow();
 
   const running = !until;
+  const startedAt = Date.parse(since);
+
+  useEffect(() => {
+    if (running) syncServerOffsetToTimestamp(startedAt);
+  }, [now, running, startedAt]);
+
   const ready = !running || now > 0;
   const end = until ? Date.parse(until) : now;
-  const elapsed = end - Date.parse(since);
+  const elapsed = end - startedAt;
   const late = running && !!dueAt && now > Date.parse(dueAt);
 
   const color = late

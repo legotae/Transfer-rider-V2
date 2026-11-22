@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Save } from "lucide-react";
 import SearchSelect, { type SearchOption } from "@/components/SearchSelect";
-import { EXTRA_TYPES } from "@/lib/extra";
+import type { ExtraType } from "@/lib/extra";
 
 type Action = (
   prev: { error?: string } | undefined,
@@ -20,19 +20,16 @@ export type ExtraInitial = {
   ended_local: string; // ว่างได้
 };
 
-const typeOptions: SearchOption[] = EXTRA_TYPES.map((t) => ({
-  value: t.value,
-  label: `${t.label} · ${t.category === "instant" ? "บันทึกทันที" : "จับเวลา"}`,
-}));
-
 export default function ExtraAdminForm({
   action,
   porters,
+  types,
   initial,
   backHref,
 }: {
   action: Action;
   porters: SearchOption[];
+  types: ExtraType[];
   initial?: ExtraInitial;
   backHref: string;
 }) {
@@ -53,7 +50,14 @@ export default function ExtraAdminForm({
       .slice(0, 16);
   }, [initial]);
 
-  const meta = EXTRA_TYPES.find((t) => t.value === type);
+  const typeOptions: SearchOption[] = types.map((t) => ({
+    value: t.value,
+    label: `${t.label} · ${t.category === "instant" ? "บันทึกทันที" : "จับเวลา"}${
+      t.isActive ? "" : " (ซ่อนอยู่)"
+    }`,
+  }));
+
+  const meta = types.find((t) => t.value === type);
   const timed = meta?.category === "timed";
   const hnRequired = meta ? meta.hnRequired : true;
 

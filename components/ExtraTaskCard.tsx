@@ -5,7 +5,7 @@ import { CheckCircle2, Ban } from "lucide-react";
 import BottomSheet from "@/components/BottomSheet";
 import LiveTimer from "@/components/LiveTimer";
 import { finishExtraTask, discardExtraTask } from "@/app/extra/actions";
-import { extraLabel, type ExtraTask } from "@/lib/extra";
+import { type ExtraTask } from "@/lib/extra";
 import { formatTime } from "@/lib/jobs";
 
 export default function ExtraTaskCard({
@@ -54,7 +54,7 @@ export default function ExtraTaskCard({
             {t.task_no}
           </p>
           <p className="mt-0.5 truncate text-[17px] font-semibold leading-snug text-navy-900">
-            {extraLabel[t.task_type] ?? t.task_type}
+            {t.type?.label ?? t.task_type}
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-semibold text-sky-700">
@@ -108,14 +108,12 @@ export default function ExtraTaskCard({
       {/* แถวล่างสุด: สถานะ (ซ้าย) / เวลา (ขวา) */}
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy-900/6 pt-3">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-            running ? "bg-cyan-600 text-white" : "bg-navy-900 text-white"
-          }`}
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${running ? "bg-cyan-600 text-white" : "bg-navy-900 text-white"
+            }`}
         >
           <span
-            className={`h-1.5 w-1.5 rounded-full bg-current opacity-80 ${
-              running ? "pulse-dot" : ""
-            }`}
+            className={`h-1.5 w-1.5 rounded-full bg-current opacity-80 ${running ? "pulse-dot" : ""
+              }`}
           />
           {running ? "กำลังทำ" : timed ? "จบงานแล้ว" : "บันทึกแล้ว"}
         </span>

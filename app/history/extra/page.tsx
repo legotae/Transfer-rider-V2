@@ -6,7 +6,7 @@ import PageShell from "@/components/PageShell";
 import Segmented from "@/components/Segmented";
 import HistoryTabs from "@/components/HistoryTabs";
 import ExtraTaskCard from "@/components/ExtraTaskCard";
-import { EXTRA_SELECT, EXTRA_TYPES, extraLabel, type ExtraTask } from "@/lib/extra";
+import { EXTRA_SELECT, fetchExtraTypes, type ExtraTask } from "@/lib/extra";
 import {
   todayBangkok,
   isDateStr,
@@ -55,7 +55,11 @@ export default async function ExtraHistoryPage({
   if (from > to) [from, to] = [to, from];
 
   const typeParam = one(sp.type) ?? "all";
-  const type = EXTRA_TYPES.some((t) => t.value === typeParam) ? typeParam : "all";
+  const types = await fetchExtraTypes(supabase, false);
+  const labelOf: Record<string, string> = Object.fromEntries(
+    types.map((t) => [t.value, t.label])
+  );
+  const type = types.some((t) => t.value === typeParam) ? typeParam : "all";
   const saved = one(sp.saved) === "1";
 
   let q = supabase
@@ -156,7 +160,7 @@ export default async function ExtraHistoryPage({
               <span className="w-24 shrink-0 text-sm text-navy-700">รายการ</span>
               <select name="type" defaultValue={type} className={rowInput}>
                 <option value="all">ทุกรายการ</option>
-                {EXTRA_TYPES.map((t) => (
+                {types.map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
                   </option>
@@ -197,7 +201,7 @@ export default async function ExtraHistoryPage({
                   key={k}
                   className="rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-navy-700 shadow-sm"
                 >
-                  {extraLabel[k] ?? k} {v}
+                  {labelOf[k] ?? k} {v}
                 </span>
               ))}
             </div>

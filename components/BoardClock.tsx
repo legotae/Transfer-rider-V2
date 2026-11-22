@@ -1,6 +1,6 @@
 "use client";
 
-import { useNow } from "@/components/LiveTimer";
+import { useNow } from "@/components/live-clock";
 
 export default function BoardClock() {
   const now = useNow();

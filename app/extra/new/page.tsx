@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import PageShell from "@/components/PageShell";
 import BackLink from "@/components/BackLink";
+import { fetchExtraTypes } from "@/lib/extra";
 import ExtraTaskForm from "./ExtraTaskForm";
 
 export default async function NewExtraTaskPage() {
@@ -20,6 +21,8 @@ export default async function NewExtraTaskPage() {
   // เฉพาะพนักงานเปลเท่านั้น
   if (me?.role !== "porter") redirect("/");
 
+  const types = await fetchExtraTypes(supabase, true);
+
   return (
     <PageShell
       eyebrow="Transfer Rider"
@@ -27,7 +30,7 @@ export default async function NewExtraTaskPage() {
       headerExtra={<BackLink href="/" label="กลับหน้าแรก" />}
     >
       <div className="pt-5">
-        <ExtraTaskForm />
+        <ExtraTaskForm types={types} />
       </div>
     </PageShell>
   );

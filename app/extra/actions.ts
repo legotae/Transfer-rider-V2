@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cleanHn, isValidHn, HN_RULE_TEXT } from "@/lib/hn";
-import { EXTRA_TYPES } from "@/lib/extra";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -24,11 +23,22 @@ export async function createExtraTask(
   if (!user) return { error: "กรุณาเข้าสู่ระบบใหม่" };
 
   const type = String(formData.get("task_type") ?? "");
-  const meta = EXTRA_TYPES.find((t) => t.value === type);
+  const { data: meta, error: typeError } = await supabase
+    .from("extra_task_types")
+    .select("category, hn_required")
+    .eq("key", type)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (typeError) {
+    console.error("createExtraTask type lookup error:", typeError);
+    return { error: "ตรวจสอบประเภทรายการไม่สำเร็จ กรุณาลองใหม่อีกครั้ง" };
+  }
+
   if (!meta) return { error: "กรุณาเลือกรายการ" };
 
   const hn = cleanHn(String(formData.get("patient_ref") ?? ""));
-  if (meta.hnRequired && !hn) return { error: "กรุณากรอก HN หรือสแกนบาร์โค้ด" };
+  if (meta.hn_required && !hn) return { error: "กรุณากรอก HN หรือสแกนบาร์โค้ด" };
   if (hn && !isValidHn(hn)) return { error: HN_RULE_TEXT };
 
   const { error } = await supabase.rpc("create_extra_task", {

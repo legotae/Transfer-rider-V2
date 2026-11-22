@@ -4,7 +4,7 @@ import PageShell from "@/components/PageShell";
 import BackLink from "@/components/BackLink";
 import Segmented from "@/components/Segmented";
 import { requireAdminPage } from "@/lib/admin-guard";
-import { EXTRA_SELECT, EXTRA_TYPES, extraLabel, type ExtraTask } from "@/lib/extra";
+import { EXTRA_SELECT, fetchExtraTypes, type ExtraTask } from "@/lib/extra";
 import {
   todayBangkok,
   isDateStr,
@@ -38,7 +38,8 @@ export default async function AdminExtraPage({
   if (from > to) [from, to] = [to, from];
 
   const typeParam = one(sp.type) ?? "all";
-  const type = EXTRA_TYPES.some((t) => t.value === typeParam) ? typeParam : "all";
+  const types = await fetchExtraTypes(supabase, false);
+  const type = types.some((t) => t.value === typeParam) ? typeParam : "all";
   const porterParam = one(sp.porter) ?? "";
   const porter = UUID_RE.test(porterParam) ? porterParam : "";
   const pageNum = Math.max(1, Number.parseInt(one(sp.page) ?? "1", 10) || 1);
@@ -87,7 +88,7 @@ export default async function AdminExtraPage({
   const rows: ExtraAdminRow[] = tasks.map((t) => ({
     id: t.id,
     task_no: t.task_no,
-    label: extraLabel[t.task_type] ?? t.task_type,
+    label: t.type?.label ?? t.task_type,
     category: t.category,
     patient_ref: t.patient_ref,
     porter: t.porter?.full_name ?? null,
@@ -129,6 +130,14 @@ export default async function AdminExtraPage({
           เพิ่มรายการงานเสริม
         </Link>
 
+        <Link
+          href="/admin/extra/types"
+          className="ios-card ios-press enter flex items-center justify-between rounded-2xl px-4 py-3.5 text-sm font-semibold text-navy-700"
+        >
+          จัดการประเภทงานเสริม (เพิ่ม/แก้ไข/ลบ เช่น ถูพื้น)
+          <ChevronRight size={18} className="shrink-0 text-navy-500/60" />
+        </Link>
+
         <div className="enter" style={{ animationDelay: "60ms" }}>
           <Segmented
             items={quick.map((r) => ({
@@ -158,7 +167,7 @@ export default async function AdminExtraPage({
               <span className="w-24 shrink-0 text-sm text-navy-700">รายการ</span>
               <select name="type" defaultValue={type} className={rowInput}>
                 <option value="all">ทุกรายการ</option>
-                {EXTRA_TYPES.map((t) => (
+                {types.map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
                   </option>

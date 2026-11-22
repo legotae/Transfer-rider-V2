@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, bangkokDayStartISO } from "@/lib/dates";
-import { EXTRA_TYPES, type ExtraCategory } from "@/lib/extra";
+import { fetchExtraTypes, type ExtraCategory, type ExtraType } from "@/lib/extra";
 import { SHIFT_LABEL, SHIFT_RANGE, type Scope, type Shift } from "@/lib/report";
 
 const PAGE = 1000;
@@ -9,7 +9,7 @@ const MAX_ROWS = 50000;
 
 // ไม่ดึง HN (รายงานและไฟล์ส่งออกไม่มี HN)
 const SELECT =
-  "id, task_no, porter_id, task_type, category, status, started_at, ended_at, shift, porter:profiles!porter_id(full_name)";
+  "id, task_no, porter_id, task_type, category, status, started_at, ended_at, shift, porter:profiles!porter_id(full_name), type:extra_task_types!task_type(label)";
 
 export type ExtraRow = {
   id: string;
@@ -22,6 +22,7 @@ export type ExtraRow = {
   ended_at: string | null;
   shift: Shift | null;
   porter: { full_name: string } | null;
+  type: { label: string } | null;
 };
 
 // ดึงงานเสริมตามขอบเขตและสิทธิ์ (พนักงานเปล = ของตัวเอง / แอดมิน = ตามตัวกรองเวร+พนักงาน / ผู้สั่งงาน = ทั้งหมด)
@@ -32,6 +33,8 @@ export async function fetchExtraRows(
   userId: string
 ) {
   const rows: ExtraRow[] = [];
+  const types = await fetchExtraTypes(supabase, false);
+
   const startISO = bangkokDayStartISO(scope.from);
   const endISO = bangkokDayStartISO(addDays(scope.to, 1));
 
@@ -66,7 +69,7 @@ export async function fetchExtraRows(
     for (const res of results) {
       if (res.error) {
         console.error("fetchExtraRows error:", res.error);
-        return { rows, truncated, failed: true };
+        return { rows, types, truncated, failed: true };
       }
       const batch = (res.data ?? []) as unknown as ExtraRow[];
       rows.push(...batch);
@@ -77,7 +80,7 @@ export async function fetchExtraRows(
     if (offset + PAGE * BATCH >= MAX_ROWS) truncated = true;
   }
 
-  return { rows, truncated, failed: false };
+  return { rows, types, truncated, failed: false };
 }
 
 export type ExtraTypeStat = {
@@ -132,7 +135,7 @@ function shiftOf(r: ExtraRow): Shift {
   return hour >= 16 ? "afternoon" : hour >= 8 ? "morning" : "night";
 }
 
-export function buildExtraReport(rows: ExtraRow[]): ExtraReport {
+export function buildExtraReport(rows: ExtraRow[], types: ExtraType[]): ExtraReport {
   const typeMap = new Map<string, { count: number; running: number; dur: number[] }>();
   const shiftMap: Record<Shift, number> = { morning: 0, afternoon: 0, night: 0 };
   const porterMap = new Map<string, { name: string; total: number; timed: number; dur: number[] }>();
@@ -177,18 +180,21 @@ export function buildExtraReport(rows: ExtraRow[]): ExtraReport {
     instant,
     timed,
     running,
-    byType: EXTRA_TYPES.map((meta) => {
-      const t = typeMap.get(meta.value) ?? { count: 0, running: 0, dur: [] };
-      return {
-        value: meta.value,
-        label: meta.label,
-        category: meta.category,
-        count: t.count,
-        running: t.running,
-        avg: mean(t.dur),
-        median: median(t.dur),
-      };
-    }),
+    // แสดงทุกประเภทที่แสดงอยู่ + ประเภทที่ซ่อนแต่มีข้อมูลในช่วงนี้
+    byType: types
+      .filter((meta) => meta.isActive || typeMap.has(meta.value))
+      .map((meta) => {
+        const t = typeMap.get(meta.value) ?? { count: 0, running: 0, dur: [] };
+        return {
+          value: meta.value,
+          label: meta.label,
+          category: meta.category,
+          count: t.count,
+          running: t.running,
+          avg: mean(t.dur),
+          median: median(t.dur),
+        };
+      }),
     shifts: (["morning", "afternoon", "night"] as Shift[]).map((key) => ({
       key,
       label: SHIFT_LABEL[key],
