@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import AppBar from "@/components/AppBar";
 import JobCard from "@/components/JobCard";
 import ExtraTaskCard from "@/components/ExtraTaskCard";
+import BusyExtraCard from "@/components/BusyExtraCard";
+import type { BoardExtra } from "@/components/BoardExtraCard";
 import LiveRefresh from "@/components/LiveRefresh";
 import ScrollShell from "@/components/ScrollShell";
 import {
@@ -39,7 +41,7 @@ export default async function Home() {
   const isPorter = role === "porter";
 
   // 4 ยอดนับเฉพาะวันนี้ / รายการด้านล่างแสดงงานที่ยังไม่จบทั้งหมด (รวมงานค้างจากวันก่อน)
-  const [today, active, extra] = await Promise.all([
+  const [today, active, extra, busy] = await Promise.all([
     supabase
       .from("transfer_jobs")
       .select(JOB_SELECT)
@@ -55,22 +57,28 @@ export default async function Home() {
     // งานเสริมที่กำลังทำของพนักงานเปลคนนี้
     isPorter
       ? supabase
-          .from("porter_tasks")
-          .select(EXTRA_SELECT)
-          .eq("porter_id", user!.id)
-          .eq("status", "running")
-          .is("deleted_at", null)
-          .order("started_at", { ascending: true })
+        .from("porter_tasks")
+        .select(EXTRA_SELECT)
+        .eq("porter_id", user!.id)
+        .eq("status", "running")
+        .is("deleted_at", null)
+        .order("started_at", { ascending: true })
+      : Promise.resolve(null),
+    // พนักงานเปลที่ติดงานเสริมแบบจับเวลาอยู่ (ให้ผู้สั่งงานและแอดมินเห็น ไม่มี HN)
+    role === "dispatcher" || role === "admin"
+      ? supabase.rpc("board_running_extras")
       : Promise.resolve(null),
   ]);
 
   if (today.error) console.error("load today jobs error:", today.error);
   if (active.error) console.error("load active jobs error:", active.error);
   if (extra?.error) console.error("load running extra tasks error:", extra.error);
+  if (busy?.error) console.error("load busy extras error:", busy.error);
 
   const stats = computeStats((today.data ?? []) as unknown as Job[]);
   const activeJobs = (active.data ?? []) as unknown as Job[];
   const extraRunning = (extra?.data ?? []) as unknown as ExtraTask[];
+  const busyExtras = (busy?.data ?? []) as unknown as BoardExtra[];
 
   const waiting = activeJobs.filter((j) => j.status === "pending").sort(byPriorityThenAge);
   const working = activeJobs.filter((j) => j.status !== "pending").sort(byPriorityThenAge);
@@ -108,6 +116,27 @@ export default async function Home() {
                 ดูประวัติงาน ›
               </Link>
             </div>
+          )}
+
+          {busyExtras.length > 0 && (
+            <section>
+              <div className="mb-2 px-1">
+                <h2 className="text-lg font-bold text-navy-900">
+                  พนักงานเปลติดงานเสริมอยู่
+                  <span className="ml-2 text-sm font-semibold text-navy-500">
+                    {busyExtras.length}
+                  </span>
+                </h2>
+                <p className="text-xs text-navy-500">
+                  อาจรับงานใหม่ได้ช้ากว่าปกติ
+                </p>
+              </div>
+              <ul className="space-y-2">
+                {busyExtras.map((t, i) => (
+                  <BusyExtraCard key={t.id} task={t} delay={150 + i * 50} />
+                ))}
+              </ul>
+            </section>
           )}
 
           {extraRunning.length > 0 && (

@@ -1,11 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
 import { Timer } from "lucide-react";
-import {
-  syncServerOffsetToTimestamp,
-  useNow,
-} from "@/components/live-clock";
+import { useNow } from "@/components/live-clock";
 
 function format(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -33,10 +29,6 @@ export default function LiveTimer({
 
   const running = !until;
   const startedAt = Date.parse(since);
-
-  useEffect(() => {
-    if (running) syncServerOffsetToTimestamp(startedAt);
-  }, [now, running, startedAt]);
 
   const ready = !running || now > 0;
   const end = until ? Date.parse(until) : now;
