@@ -1,7 +1,9 @@
 "use client";
 
+
 import { Timer } from "lucide-react";
 import { useNow } from "@/components/live-clock";
+
 
 function format(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -11,6 +13,7 @@ function format(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
 }
+
 
 export default function LiveTimer({
   since,
@@ -27,13 +30,16 @@ export default function LiveTimer({
 }) {
   const now = useNow();
 
+
   const running = !until;
   const startedAt = Date.parse(since);
+
 
   const ready = !running || now > 0;
   const end = until ? Date.parse(until) : now;
   const elapsed = end - startedAt;
   const late = running && !!dueAt && now > Date.parse(dueAt);
+
 
   const color = late
     ? onDark
@@ -47,6 +53,7 @@ export default function LiveTimer({
         ? "text-white/70"
         : "text-navy-500";
 
+
   const iconColor = late
     ? onDark
       ? "text-rose-300"
@@ -56,6 +63,7 @@ export default function LiveTimer({
       : onDark
         ? "text-white/60"
         : "text-navy-500";
+
 
   return (
     <span
@@ -69,3 +77,4 @@ export default function LiveTimer({
     </span>
   );
 }
+

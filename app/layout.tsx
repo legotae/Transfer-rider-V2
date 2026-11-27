@@ -13,8 +13,12 @@ import JobAnnouncer from "@/components/JobAnnouncer";
 import { createClient } from "@/lib/supabase/server";
 
 
+
+
 // เวลาของเซิร์ฟเวอร์ ณ ตอนสร้างหน้า (ส่งให้ ServerClock ปรับนาฬิกาตัวนับ)
 const serverNowMs = () => Date.now();
+
+
 
 
 export const metadata: Metadata = {
@@ -33,10 +37,14 @@ export const metadata: Metadata = {
 };
 
 
+
+
 export const viewport: Viewport = {
   themeColor: "#2f4b73",
   viewportFit: "cover",
 };
+
+
 
 
 export default async function RootLayout({
@@ -50,6 +58,8 @@ export default async function RootLayout({
   } = await supabase.auth.getUser();
 
 
+
+
   let role: string | null = null;
   if (user) {
     const { data: profile } = await supabase
@@ -59,6 +69,8 @@ export default async function RootLayout({
       .single();
     role = profile?.role ?? null;
   }
+
+
 
 
   return (
@@ -73,4 +85,8 @@ export default async function RootLayout({
     </html>
   );
 }
+
+
+
+
 
