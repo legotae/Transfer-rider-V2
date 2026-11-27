@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Thai, Exo_2 } from "next/font/google";
+import "@fontsource-variable/noto-sans-thai";
+import "@fontsource/exo-2/700.css";
+import "@fontsource/exo-2/800.css";
+import "@fontsource/exo-2/700-italic.css";
+import "@fontsource/exo-2/800-italic.css";
 import "./globals.css";
 import "./ui-v2.css";
 import BottomNav from "@/components/BottomNav";
@@ -8,21 +12,10 @@ import ServerClock from "@/components/ServerClock";
 import JobAnnouncer from "@/components/JobAnnouncer";
 import { createClient } from "@/lib/supabase/server";
 
-const font = Noto_Sans_Thai({
-  subsets: ["thai", "latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-// ฟอนต์ชื่อแอป (เปลี่ยนเป็น Orbitron หรือ Sora ได้ที่นี่)
-const brand = Exo_2({
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  style: ["normal", "italic"],
-  variable: "--font-brand",
-});
 
 // เวลาของเซิร์ฟเวอร์ ณ ตอนสร้างหน้า (ส่งให้ ServerClock ปรับนาฬิกาตัวนับ)
 const serverNowMs = () => Date.now();
+
 
 export const metadata: Metadata = {
   title: "Transfer Rider",
@@ -39,10 +32,12 @@ export const metadata: Metadata = {
   },
 };
 
+
 export const viewport: Viewport = {
   themeColor: "#2f4b73",
   viewportFit: "cover",
 };
+
 
 export default async function RootLayout({
   children,
@@ -54,6 +49,7 @@ export default async function RootLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
+
   let role: string | null = null;
   if (user) {
     const { data: profile } = await supabase
@@ -64,9 +60,10 @@ export default async function RootLayout({
     role = profile?.role ?? null;
   }
 
+
   return (
     <html lang="th">
-      <body className={`${font.className} ${brand.variable} antialiased`}>
+      <body className="antialiased">
         <div className="app-shell mx-auto min-h-dvh max-w-2xl pb-32">{children}</div>
         <ServerClock serverTime={serverNowMs()} />
         <PwaRegister />
