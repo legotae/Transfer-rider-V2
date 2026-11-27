@@ -1,0 +1,447 @@
+@import "tailwindcss";
+
+@theme {
+  /* น้ำเงินด้าน (Matte Blue) */
+  --color-navy-900: #1f3350;
+  --color-navy-700: #2f4b73;
+  --color-navy-500: #4a6a94;
+  --color-navy-100: #dde5ef;
+  --color-navy-50: #eef2f7;
+
+  /* ฟ้าทิฟฟานี่ (Tiffany Blue) */
+  --color-tiffany-600: #08a09b;
+  --color-tiffany-500: #0abab5;
+  --color-tiffany-400: #3ccfcb;
+  --color-tiffany-100: #d6f4f3;
+}
+
+:root {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  color: #1f3350;
+  background:
+    radial-gradient(48rem 34rem at 0% -8%, rgba(10, 186, 181, 0.38), transparent 62%),
+    radial-gradient(44rem 34rem at 108% 6%, rgba(74, 106, 148, 0.4), transparent 58%),
+    radial-gradient(40rem 30rem at 50% 112%, rgba(60, 207, 203, 0.3), transparent 62%),
+    #e9eff6;
+  background-attachment: fixed;
+}
+
+/* ก้อนสีลอยช้าๆ ด้านหลัง ให้กระจกมีอะไรให้หักเหดูมีชีวิต */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side at 28% 30%, rgba(10, 186, 181, 0.28), transparent),
+    radial-gradient(closest-side at 72% 62%, rgba(47, 75, 115, 0.28), transparent);
+  filter: blur(30px);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  to {
+    transform: translate3d(4%, 3%, 0) scale(1.1) rotate(3deg);
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@layer components {
+  /* ===== กระจกใส ===== */
+  .glass {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 42%),
+      linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22));
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
+    backdrop-filter: blur(24px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow:
+      0 10px 34px rgba(31, 51, 80, 0.14),
+      0 2px 6px rgba(31, 51, 80, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.3),
+      inset 0 0 22px rgba(255, 255, 255, 0.22);
+  }
+
+  /* ===== กระจกสี ===== */
+  .glass-navy,
+  .glass-tiffany,
+  .glass-rose {
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .glass-navy {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 46%),
+      linear-gradient(135deg, rgba(74, 106, 148, 0.93), rgba(31, 51, 80, 0.9));
+    box-shadow:
+      0 12px 32px rgba(31, 51, 80, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+  }
+
+  .glass-tiffany {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 46%),
+      linear-gradient(135deg, rgba(60, 207, 203, 0.95), rgba(8, 160, 155, 0.92));
+    box-shadow:
+      0 12px 32px rgba(8, 160, 155, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+  }
+
+  .glass-rose {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+      linear-gradient(135deg, rgba(251, 113, 133, 0.95), rgba(225, 29, 72, 0.9));
+    box-shadow:
+      0 12px 32px rgba(225, 29, 72, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+  }
+
+  /* ===== ปฏิกิริยาตอนแตะ/วางเมาส์ ===== */
+  .glass-press {
+    transition:
+      transform 0.5s var(--spring),
+      box-shadow 0.35s ease,
+      filter 0.35s ease;
+    will-change: transform;
+  }
+
+  .glass-press:active {
+    transform: scale(0.95);
+    transition-duration: 0.12s;
+    filter: brightness(0.97);
+  }
+
+  @media (hover: hover) {
+    .glass-press:hover {
+      transform: translateY(-3px) scale(1.02);
+      filter: brightness(1.04) saturate(1.08);
+    }
+    .glass-press:hover:active {
+      transform: scale(0.95);
+    }
+  }
+
+  /* ประกายแสงวิ่งผ่านตอนวางเมาส์ */
+  .glass-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .glass-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 32%,
+      rgba(255, 255, 255, 0.55) 50%,
+      transparent 68%
+    );
+    transform: translateX(-130%);
+    transition: transform 0.9s var(--smooth);
+  }
+
+  @media (hover: hover) {
+    .glass-sheen:hover::after {
+      transform: translateX(130%);
+    }
+  }
+
+  /* ===== ช่องกรอกข้อมูล ===== */
+  .glass-input {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow:
+      inset 0 1px 2px rgba(31, 51, 80, 0.08),
+      inset 0 0 0 1px rgba(31, 51, 80, 0.04);
+    transition:
+      box-shadow 0.3s ease,
+      background-color 0.3s ease,
+      transform 0.45s var(--spring);
+  }
+
+  .glass-input:focus {
+    outline: none;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow:
+      0 0 0 4px rgba(10, 186, 181, 0.22),
+      inset 0 1px 2px rgba(31, 51, 80, 0.06);
+    transform: scale(1.01);
+  }
+
+  /* ===== แอนิเมชันตอนปรากฏ (ใช้ backwards เพื่อไม่ทับเอฟเฟกต์ hover) ===== */
+  .enter {
+    animation: enter 0.7s var(--smooth) backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes scanline {
+  0%,
+  100% {
+    top: 2rem;
+  }
+  50% {
+    top: calc(100% - 2rem);
+  }
+}
+
+@layer components {
+  /* เส้นสแกนวิ่งขึ้นลงในกรอบกล้อง */
+  .scanline {
+    animation: scanline 2.2s ease-in-out infinite;
+  }
+
+  /* ปุ่มตัวเลือก (ความเร่งด่วน/อุปกรณ์) */
+  .chip-choice {
+    transition:
+      transform 0.5s var(--spring),
+      scale 0.45s var(--spring),
+      background-color 0.25s ease,
+      color 0.25s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .chip-choice:active {
+    transform: scale(0.94);
+    transition-duration: 0.12s;
+  }
+
+  @media (hover: hover) {
+    .chip-choice:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes hbar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@layer components {
+  .bar-grow {
+    transform-origin: bottom;
+    animation: bar-grow 0.8s var(--smooth) backwards;
+  }
+
+  .hbar-grow {
+    transform-origin: left;
+    animation: hbar-grow 0.8s var(--smooth) backwards;
+  }
+}
+
+/* ===== ตอนพิมพ์ / บันทึกเป็น PDF ===== */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    min-height: auto !important;
+  }
+
+  body::before,
+  body > nav,
+  .no-print {
+    display: none !important;
+  }
+
+  * {
+    animation: none !important;
+    transition: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .glass {
+    background: #fff !important;
+    border: 1px solid #dde5ef !important;
+  }
+
+  .glass,
+  .glass-navy,
+  .glass-tiffany,
+  .glass-rose {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  .break-inside-avoid {
+    break-inside: avoid;
+  }
+}
+
+
+/* ===== UI v2: สไตล์ iPhone (แอปบาร์ การ์ด ปุ่มสีตามสถานะ) ===== */
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.35);
+  }
+}
+
+@layer components {
+  /* แอปบาร์ไล่สีทิฟฟานี่ -> น้ำเงินด้าน */
+  .appbar {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 55%),
+      radial-gradient(90% 80% at 0% 100%, rgba(60, 207, 203, 0.45) 0%, rgba(60, 207, 203, 0) 60%),
+      linear-gradient(155deg, #19c7c1 0%, #0aa9b6 38%, #2c6389 74%, #2f4b73 100%);
+    border-bottom-left-radius: 2rem;
+    border-bottom-right-radius: 2rem;
+    box-shadow:
+      0 18px 40px rgba(31, 51, 80, 0.25),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  /* การ์ดแบบ iPhone */
+  .ios-card {
+    background: rgba(255, 255, 255, 0.84);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 1.6rem;
+    box-shadow:
+      0 1px 2px rgba(31, 51, 80, 0.06),
+      0 10px 28px rgba(31, 51, 80, 0.09);
+  }
+
+  /* ปฏิกิริยาตอนแตะ: ยุบลงแล้วเด้งกลับ */
+  .ios-press {
+    transition:
+      transform 0.5s var(--spring),
+      opacity 0.25s ease;
+    will-change: transform;
+  }
+
+  .ios-press:active {
+    transform: scale(0.94);
+    transition-duration: 0.12s;
+  }
+
+  @media (hover: hover) {
+    .ios-press:hover {
+      transform: translateY(-2px);
+    }
+    .ios-press:hover:active {
+      transform: scale(0.94);
+    }
+  }
+
+  .pulse-dot {
+    animation: pulse-soft 1.6s ease-in-out infinite;
+  }
+
+  /* ปุ่มกระจกสีตามสถานะ */
+  .tint-sky,
+  .tint-indigo,
+  .tint-fuchsia,
+  .tint-ink {
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .tint-sky {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+      linear-gradient(135deg, rgba(56, 189, 248, 0.96), rgba(2, 132, 199, 0.94));
+    box-shadow:
+      0 12px 28px rgba(2, 132, 199, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+  }
+
+  .tint-indigo {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+      linear-gradient(135deg, rgba(129, 140, 248, 0.96), rgba(79, 70, 229, 0.94));
+    box-shadow:
+      0 12px 28px rgba(79, 70, 229, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+  }
+
+  .tint-fuchsia {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+      linear-gradient(135deg, rgba(232, 121, 249, 0.96), rgba(192, 38, 211, 0.94));
+    box-shadow:
+      0 12px 28px rgba(192, 38, 211, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+  }
+
+  .tint-ink {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 46%),
+      linear-gradient(135deg, rgba(74, 106, 148, 0.96), rgba(31, 51, 80, 0.96));
+    box-shadow:
+      0 12px 28px rgba(31, 51, 80, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.14);
+  }
+}

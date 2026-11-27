@@ -1,0 +1,620 @@
+/* UI v2: สไตล์ iPhone (แอปบาร์ การ์ด ปุ่มสีตามสถานะ) */
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.35);
+  }
+}
+
+/* แอปบาร์ไล่สีทิฟฟานี่ -> น้ำเงินด้าน */
+.appbar {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(90% 80% at 0% 100%, rgba(60, 207, 203, 0.45) 0%, rgba(60, 207, 203, 0) 60%),
+    linear-gradient(155deg, #19c7c1 0%, #0aa9b6 38%, #2c6389 74%, #2f4b73 100%);
+  border-bottom-left-radius: 2rem;
+  border-bottom-right-radius: 2rem;
+  box-shadow:
+    0 18px 40px rgba(31, 51, 80, 0.25),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* การ์ดแบบ iPhone */
+.ios-card {
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 1.6rem;
+  box-shadow:
+    0 1px 2px rgba(31, 51, 80, 0.06),
+    0 10px 28px rgba(31, 51, 80, 0.09);
+}
+
+/* ปฏิกิริยาตอนแตะ: ยุบลงแล้วเด้งกลับ */
+.ios-press {
+  transition:
+    transform 0.5s var(--spring),
+    opacity 0.25s ease;
+  will-change: transform;
+}
+
+.ios-press:active {
+  transform: scale(0.94);
+  transition-duration: 0.12s;
+}
+
+@media (hover: hover) {
+  .ios-press:hover {
+    transform: translateY(-2px);
+  }
+  .ios-press:hover:active {
+    transform: scale(0.94);
+  }
+}
+
+.pulse-dot {
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+/* ปุ่มกระจกสีตามสถานะ */
+.tint-sky,
+.tint-indigo,
+.tint-fuchsia,
+.tint-ink {
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.tint-sky {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, rgba(56, 189, 248, 0.96), rgba(2, 132, 199, 0.94));
+  box-shadow:
+    0 12px 28px rgba(2, 132, 199, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+}
+
+.tint-indigo {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, rgba(129, 140, 248, 0.96), rgba(79, 70, 229, 0.94));
+  box-shadow:
+    0 12px 28px rgba(79, 70, 229, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+}
+
+.tint-fuchsia {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, rgba(232, 121, 249, 0.96), rgba(192, 38, 211, 0.94));
+  box-shadow:
+    0 12px 28px rgba(192, 38, 211, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+}
+
+.tint-ink {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, rgba(74, 106, 148, 0.96), rgba(31, 51, 80, 0.96));
+  box-shadow:
+    0 12px 28px rgba(31, 51, 80, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14);
+}
+
+
+/* ===== แอปบาร์ติดบน + พื้นที่เลื่อนแบบ iPhone ===== */
+
+/* หน้าทั่วไป: แอปบาร์ติดบนแบบเรียบง่าย */
+.appbar-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+/* หน้าที่มีพื้นที่เลื่อนของตัวเอง (หน้าโฮม): ล็อกการเลื่อนของทั้งหน้า ให้เลื่อนเฉพาะรายการงาน */
+body:has([data-scroll-page]) {
+  overflow: hidden;
+}
+
+body:has([data-scroll-page]) .app-shell {
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+.ios-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.ios-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ช่องสรุปยอดในแอปบาร์ (ย่อ/ขยายตามการเลื่อน) */
+.appbar-pad {
+  padding-bottom: 1.5rem;
+  transition: padding-bottom 0.4s var(--smooth);
+}
+
+.appbar-tiles {
+  margin-top: 1.25rem;
+  transition: margin-top 0.4s var(--smooth);
+}
+
+.tile {
+  padding: 0.65rem 0.25rem;
+  transition: padding 0.4s var(--smooth);
+}
+
+.tile-num {
+  font-size: 1.25rem;
+  transition: font-size 0.4s var(--smooth);
+}
+
+.tile-label {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.4s var(--smooth),
+    opacity 0.3s ease;
+}
+
+.tile-label > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+[data-collapsed="1"] .appbar-pad {
+  padding-bottom: 0.85rem;
+}
+
+[data-collapsed="1"] .appbar-tiles {
+  margin-top: 0.6rem;
+}
+
+[data-collapsed="1"] .tile {
+  padding: 0.4rem 0.25rem;
+}
+
+[data-collapsed="1"] .tile-num {
+  font-size: 1.05rem;
+}
+
+[data-collapsed="1"] .tile-label {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+[data-collapsed="1"] .appbar {
+  box-shadow:
+    0 10px 28px rgba(31, 51, 80, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+}
+
+
+/* ===== UI v2 ส่วนที่ 2: หน้าตั้งค่าแบบ iPhone / หัวหน้าย่อตัว / พิมพ์ ===== */
+
+/* หัวหน้าที่ย่อตัวได้: ข้อความเล็กและส่วนเสริมพับเก็บ ชื่อหน้าเล็กลง */
+.bar-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.4s var(--smooth),
+    opacity 0.3s ease;
+}
+
+.bar-fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bar-title {
+  font-size: 1.5rem;
+  transition: font-size 0.4s var(--smooth);
+}
+
+[data-collapsed="1"] .bar-fold {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+[data-collapsed="1"] .bar-title {
+  font-size: 1.15rem;
+}
+
+/* พับ/ขยายแบบกดเปิด (เช่น เปลี่ยนรหัสผ่าน) */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.45s var(--smooth),
+    opacity 0.3s ease;
+}
+
+.fold[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* กลุ่มรายการแบบหน้าตั้งค่า iPhone */
+.ios-group {
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 1.4rem;
+  box-shadow:
+    0 1px 2px rgba(31, 51, 80, 0.06),
+    0 8px 24px rgba(31, 51, 80, 0.08);
+  overflow: hidden;
+}
+
+.ios-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  text-align: left;
+  transition: background-color 0.2s ease;
+}
+
+/* เส้นคั่นเริ่มหลังไอคอน (เหมือน iOS) */
+.ios-row:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 3.75rem;
+  right: 0;
+  height: 1px;
+  background: rgba(31, 51, 80, 0.09);
+}
+
+.ios-row.plain:not(:first-child)::before {
+  left: 1rem;
+}
+
+button.ios-row:active,
+a.ios-row:active {
+  background: rgba(31, 51, 80, 0.07);
+}
+
+.ios-icon {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.6rem;
+  color: #fff;
+}
+
+/* สวิตช์แบบ iOS */
+.ios-toggle {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+}
+
+.ios-toggle input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ios-switch,
+.ios-toggle-track {
+  position: relative;
+  display: block;
+  width: 3.1rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  border: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(120, 130, 150, 0.35);
+  transition:
+    background-color 0.3s ease,
+    opacity 0.2s ease;
+}
+
+.ios-switch::after,
+.ios-toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.9rem - 4px);
+  height: calc(1.9rem - 4px);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 0.45s var(--spring);
+}
+
+.ios-switch[aria-checked="true"],
+.ios-toggle input:checked + .ios-toggle-track {
+  background: #0abab5;
+}
+
+.ios-switch[aria-checked="true"]::after,
+.ios-toggle input:checked + .ios-toggle-track::after {
+  transform: translateX(1.2rem);
+}
+
+.ios-switch:disabled {
+  opacity: 0.45;
+}
+
+/* พิมพ์: การ์ดและกลุ่มรายการแบบใหม่พื้นขาว */
+@media print {
+  .ios-card,
+  .ios-group {
+    background: #fff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid #dde5ef !important;
+  }
+}
+
+
+/* ===== หน้า login + ฟอนต์ชื่อแอป ===== */
+.font-brand {
+  font-family: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* หน้าเต็มจอที่ไม่ใช้กรอบความกว้างของแอป (เช่น หน้า login) */
+body:has([data-bare-page]) .app-shell {
+  max-width: none;
+  padding-bottom: 0;
+}
+
+.login-bg {
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgba(10, 186, 181, 0.35) 0%, rgba(10, 186, 181, 0) 60%),
+    linear-gradient(160deg, #0f1c30 0%, #1f3350 38%, #2f4b73 72%, #0d6f86 100%);
+}
+
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-card {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-20deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.login-rise {
+  animation: login-rise 0.8s var(--smooth) both;
+}
+
+.login-pop {
+  animation: login-pop 0.9s var(--spring) both;
+}
+
+.login-sheet {
+  animation: login-sheet 0.95s var(--spring) 0.15s both;
+}
+
+@media (min-width: 768px) {
+  .login-sheet {
+    animation-name: login-card;
+    animation-timing-function: var(--smooth);
+  }
+}
+
+.shake {
+  animation: shake 0.45s ease both;
+}
+
+.icon-pop {
+  display: inline-flex;
+  animation: icon-pop 0.35s var(--spring) both;
+}
+
+/* ปุ่มหลักสีทิฟฟานี่ -> น้ำเงินด้าน */
+.tint-brand {
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, rgba(10, 186, 181, 0.96), rgba(47, 75, 115, 0.98));
+  box-shadow:
+    0 14px 30px rgba(10, 150, 170, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+
+
+/* ===== ช่องเลือกแบบพิมพ์ค้นหาได้ ===== */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pop-in {
+  transform-origin: top;
+  animation: pop-in 0.28s var(--spring) both;
+}
+
+
+/* ===== Bottom sheet แบบ iOS ===== */
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes sheet-out {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.sheet-panel {
+  animation: sheet-in 0.55s var(--spring) backwards;
+}
+
+.sheet-panel.is-closing {
+  animation: sheet-out 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.sheet-backdrop {
+  animation: backdrop-in 0.3s ease backwards;
+}
+
+.sheet-backdrop.is-closing {
+  animation: backdrop-out 0.3s ease forwards;
+}
+
+
+/* ===== ปุ่มสีฟ้าแบบ iOS (ปุ่มบวกของพนักงานเปล) ===== */
+.tint-ios-blue {
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, #3aa0ff, #0a73f0);
+  box-shadow:
+    0 12px 28px rgba(10, 115, 240, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+
+
+/* ===== ฟอนต์ที่เก็บไว้ในโปรเจกต์ (Fontsource) ===== */
+body {
+  font-family: "Noto Sans Thai Variable", "Noto Sans Thai", ui-sans-serif,
+    system-ui, sans-serif;
+}
+
+.font-brand {
+  font-family: "Exo 2", ui-sans-serif, system-ui, sans-serif;
+}
