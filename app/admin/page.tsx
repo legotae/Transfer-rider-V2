@@ -1,4 +1,11 @@
-import { Users, MapPin, Timer, ClipboardCheck, ListPlus } from "lucide-react";
+import {
+  Users,
+  MapPin,
+  Timer,
+  ClipboardCheck,
+  ListPlus,
+  Megaphone,
+} from "lucide-react";
 import PageShell from "@/components/PageShell";
 import BackLink from "@/components/BackLink";
 import { IosSection, IosIcon, IosLinkRow } from "@/components/ios";
@@ -44,6 +51,16 @@ export default async function AdminHome() {
             }
             title="ตั้งค่าเวลา “รอเกินเวลา”"
             subtitle="แยกตามระดับความเร่งด่วน"
+          />
+          <IosLinkRow
+            href="/admin/repeat"
+            icon={
+              <IosIcon tone="bg-orange-500">
+                <Megaphone size={18} />
+              </IosIcon>
+            }
+            title="ตั้งค่าเวลาเรียกซ้ำ"
+            subtitle="เรียกซ้ำออร์เดอร์ที่เกินเวลาทุกกี่นาที แยกตามความเร่งด่วน"
           />
           <IosLinkRow
             href="/admin/jobs"

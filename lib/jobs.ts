@@ -8,6 +8,8 @@ export type Job = {
   patient_ref: string | null;
   created_at: string;
   due_at: string | null;
+  repeat_every_min: number | null;
+  last_call_no: string | null;
   completed_at: string | null;
   assigned_to: string | null;
   created_by: string | null;
@@ -19,7 +21,7 @@ export type Job = {
 
 // ข้อความที่ใช้ดึงใบงานพร้อมชื่อจุดส่ง ผู้ส่งงาน และผู้รับงาน
 export const JOB_SELECT =
-  "id, job_no, status, priority, equipment, note, patient_ref, created_at, due_at, completed_at, assigned_to, created_by, from_loc:locations!from_location_id(name), to_loc:locations!to_location_id(name), creator:profiles!created_by(full_name), assignee:profiles!assigned_to(full_name)";
+  "id, job_no, status, priority, equipment, note, patient_ref, created_at, due_at, repeat_every_min, last_call_no, completed_at, assigned_to, created_by, from_loc:locations!from_location_id(name), to_loc:locations!to_location_id(name), creator:profiles!created_by(full_name), assignee:profiles!assigned_to(full_name)";
 
 export const statusLabel: Record<string, string> = {
   pending: "รอรับงาน",

@@ -10,6 +10,7 @@ import BottomNav from "@/components/BottomNav";
 import PwaRegister from "@/components/PwaRegister";
 import ServerClock from "@/components/ServerClock";
 import JobAnnouncer from "@/components/JobAnnouncer";
+import RepeatCaller from "@/components/RepeatCaller";
 import { createClient } from "@/lib/supabase/server";
 
 
@@ -80,6 +81,7 @@ export default async function RootLayout({
         <ServerClock serverTime={serverNowMs()} />
         <PwaRegister />
         <JobAnnouncer role={role} userId={user?.id ?? null} />
+        {(role === "porter" || role === "admin") && <RepeatCaller />}
         <BottomNav role={role} />
       </body>
     </html>

@@ -90,9 +90,8 @@ export default function HistoryCard({
           {PROGRESS_STEPS.map((s, i) => (
             <span
               key={s}
-              className={`h-1.5 flex-1 rounded-full ${
-                i <= stepIdx ? statusTone[s].dot : "bg-navy-900/10"
-              }`}
+              className={`h-1.5 flex-1 rounded-full ${i <= stepIdx ? statusTone[s].dot : "bg-navy-900/10"
+                }`}
             />
           ))}
         </div>
@@ -116,14 +115,13 @@ export default function HistoryCard({
               const gap =
                 i > 0
                   ? new Date(e.changed_at).getTime() -
-                    new Date(events[i - 1].changed_at).getTime()
+                  new Date(events[i - 1].changed_at).getTime()
                   : null;
               return (
                 <li key={`${e.status}-${e.changed_at}`} className="relative">
                   <span
-                    className={`absolute left-[-1.4rem] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
-                      (statusTone[e.status] ?? statusTone.pending).dot
-                    }`}
+                    className={`absolute left-[-1.4rem] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white ${(statusTone[e.status] ?? statusTone.pending).dot
+                      }`}
                   />
                   <p className="text-xs font-semibold text-navy-900">
                     {e.status === "pending" && i > 0
@@ -144,7 +142,14 @@ export default function HistoryCard({
 
       {/* แถวล่างสุด: สถานะ (ซ้าย) / เวลารวม (ขวา) */}
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy-900/6 pt-3">
-        <StatusBadge status={j.status} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <StatusBadge status={j.status} />
+          {Number(j.last_call_no ?? 0) > 0 && (
+            <span className="rounded-full bg-rose-100 px-2 py-1 text-[10px] font-semibold text-rose-600">
+              ถูกเรียกซ้ำ {j.last_call_no} ครั้ง
+            </span>
+          )}
+        </div>
         {showTimer && <LiveTimer since={j.created_at} until={until} />}
       </div>
     </li>

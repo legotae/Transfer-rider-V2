@@ -2,6 +2,10 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
+  // งานตั้งเวลา (cron) ไม่มีการล็อกอิน เส้นทางนี้ตรวจสิทธิ์ด้วยรหัสลับ CRON_SECRET ของตัวเอง
+  if (request.nextUrl.pathname.startsWith("/api/cron/")) {
+    return NextResponse.next({ request });
+  }
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
