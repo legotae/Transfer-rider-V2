@@ -80,8 +80,8 @@ export default function NewJobForm({
   // เก็บค่าในฟอร์มไว้ในตัวแปร เพื่อไม่ให้หายถ้าส่งไม่ผ่าน
   const [hn, setHn] = useState("");
   const [to, setTo] = useState("");
-  const [priority, setPriority] = useState("normal");
-  const [equipment, setEquipment] = useState("stretcher");
+  const [priority, setPriority] = useState("");
+  const [equipment, setEquipment] = useState("");
   const [note, setNote] = useState("");
   const [scanning, setScanning] = useState(false);
   const [confirmDup, setConfirmDup] = useState(false);
@@ -214,6 +214,9 @@ export default function NewJobForm({
                   value={p.value}
                   checked={priority === p.value}
                   onChange={() => setPriority(p.value)}
+                  onClick={() => {
+                    if (priority === p.value) setPriority("");
+                  }}
                   className="peer sr-only"
                 />
                 <span
@@ -238,6 +241,9 @@ export default function NewJobForm({
                   value={e.value}
                   checked={equipment === e.value}
                   onChange={() => setEquipment(e.value)}
+                  onClick={() => {
+                    if (equipment === e.value) setEquipment("");
+                  }}
                   className="peer sr-only"
                 />
                 <span

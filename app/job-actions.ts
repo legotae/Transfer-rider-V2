@@ -101,7 +101,9 @@ export async function updateJob(
   if (!hn) return { error: "กรุณากรอก HN หรือสแกนบาร์โค้ด" };
   if (!isValidHn(hn)) return { error: HN_RULE_TEXT };
   if (!to) return { error: "กรุณาเลือกจุดส่ง" };
+  if (!priority) return { error: "กรุณาเลือกความเร่งด่วน" };
   if (!PRIORITY_VALUES.includes(priority)) return { error: "ความเร่งด่วนไม่ถูกต้อง" };
+  if (!equipment) return { error: "กรุณาเลือกอุปกรณ์" };
   if (!EQUIPMENT_VALUES.includes(equipment)) return { error: "อุปกรณ์ไม่ถูกต้อง" };
 
   const supabase = await createClient();

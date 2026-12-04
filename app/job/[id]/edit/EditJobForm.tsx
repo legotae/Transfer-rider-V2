@@ -119,6 +119,9 @@ export default function EditJobForm({
                   value={p.value}
                   checked={priority === p.value}
                   onChange={() => setPriority(p.value)}
+                  onClick={() => {
+                    if (priority === p.value) setPriority("");
+                  }}
                   className="peer sr-only"
                 />
                 <span
@@ -143,6 +146,9 @@ export default function EditJobForm({
                   value={e.value}
                   checked={equipment === e.value}
                   onChange={() => setEquipment(e.value)}
+                  onClick={() => {
+                    if (equipment === e.value) setEquipment("");
+                  }}
                   className="peer sr-only"
                 />
                 <span
