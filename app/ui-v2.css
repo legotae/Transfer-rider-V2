@@ -135,14 +135,28 @@ body:has([data-scroll-page]) .app-shell {
   padding-bottom: 0;
 }
 
-.ios-scroll {
-  overflow-y: auto;
+.ios-momentum-scroll {
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+  scroll-padding-block: 0.75rem;
   scrollbar-width: none;
 }
 
-.ios-scroll::-webkit-scrollbar {
+.ios-scroll {
+  overflow-y: auto;
+}
+
+.ios-scroll::-webkit-scrollbar,
+.ios-momentum-scroll::-webkit-scrollbar {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-scroll,
+  .ios-momentum-scroll {
+    scroll-behavior: auto;
+  }
 }
 
 /* ช่องสรุปยอดในแอปบาร์ (ย่อ/ขยายตามการเลื่อน) */
@@ -579,6 +593,15 @@ body:has([data-bare-page]) .app-shell {
 }
 
 .sheet-panel {
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.68)),
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.9), transparent 70%);
+  -webkit-backdrop-filter: blur(32px) saturate(185%);
+  backdrop-filter: blur(32px) saturate(185%);
+  box-shadow:
+    0 24px 70px rgba(31, 51, 80, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
   animation: sheet-in 0.55s var(--spring) backwards;
 }
 

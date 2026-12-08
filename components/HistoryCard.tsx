@@ -2,6 +2,8 @@ import { ArrowRight, ChevronDown, Megaphone } from "lucide-react";
 import LiveTimer from "@/components/LiveTimer";
 import RepeatBadge from "@/components/RepeatBadge";
 import { StatusBadge, PriorityBadge } from "@/components/badges";
+import OrderCardInteraction from "@/components/OrderCardInteraction";
+import type { HistoryEvent } from "@/components/JobDetailsSheet";
 import {
   type Job,
   equipmentLabel,
@@ -11,12 +13,6 @@ import {
 } from "@/lib/jobs";
 import { formatDuration, bangkokDateOf } from "@/lib/dates";
 import { computeCalls } from "@/lib/repeat-calls";
-
-export type HistoryEvent = {
-  status: string;
-  changed_at: string;
-  by: string | null;
-};
 
 const timelineLabel: Record<string, string> = {
   pending: "ส่งงาน",
@@ -106,7 +102,9 @@ export default function HistoryCard({
   ].sort((a, b) => a.t - b.t || (a.kind === b.kind ? 0 : a.kind === "event" ? -1 : 1));
 
   return (
-    <li
+    <OrderCardInteraction
+      job={j}
+      events={events}
       className={`enter ios-card p-4 ${cancelled ? "opacity-75" : ""}`}
       style={{ animationDelay: `${delay}ms` }}
     >
@@ -257,6 +255,6 @@ export default function HistoryCard({
         </div>
         {showTimer && <LiveTimer since={j.created_at} until={until} />}
       </div>
-    </li>
+    </OrderCardInteraction>
   );
 }

@@ -90,7 +90,7 @@ export default function BottomSheet({
           aria-modal="true"
           aria-label={title}
           tabIndex={-1}
-          className={`sheet-panel pointer-events-auto w-full max-w-lg rounded-4xl p-5 bg-white/95 shadow-2xl shadow-navy-900/30 outline-none backdrop-blur-xl ${
+          className={`sheet-panel pointer-events-auto w-full max-w-lg rounded-4xl p-5 shadow-2xl shadow-navy-900/30 outline-none ${
             closing ? "is-closing" : ""
           }`}
           style={{
@@ -114,7 +114,7 @@ export default function BottomSheet({
             )}
           </div>
 
-          <div className="max-h-[70dvh] overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
+          <div className="ios-momentum-scroll max-h-[70dvh] overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
             {children(requestClose)}
           </div>
         </div>

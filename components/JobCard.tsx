@@ -5,6 +5,8 @@ import JobReleaseButton from "@/components/JobReleaseButton";
 import LiveTimer from "@/components/LiveTimer";
 import RepeatBadge from "@/components/RepeatBadge";
 import { StatusBadge, PriorityBadge } from "@/components/badges";
+import OrderCardInteraction from "@/components/OrderCardInteraction";
+import type { HistoryEvent } from "@/components/JobDetailsSheet";
 import {
   type Job,
   equipmentLabel,
@@ -20,11 +22,13 @@ export default function JobCard({
   job: j,
   role,
   userId,
+  events = [],
   delay = 0,
 }: {
   job: Job;
   role: string | null;
   userId: string | undefined;
+  events?: HistoryEvent[];
   delay?: number;
 }) {
   const next = nextAction(j.status);
@@ -52,7 +56,9 @@ export default function JobCard({
       : "";
 
   return (
-    <li
+    <OrderCardInteraction
+      job={j}
+      events={events}
       className={`enter ios-card p-4 ${ring} ${cancelled ? "opacity-70" : ""}`}
       style={{ animationDelay: `${delay}ms` }}
     >
@@ -152,6 +158,6 @@ export default function JobCard({
           />
         )}
       </div>
-    </li>
+    </OrderCardInteraction>
   );
 }

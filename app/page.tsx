@@ -3,6 +3,7 @@ import { CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import AppBar from "@/components/AppBar";
 import JobCard from "@/components/JobCard";
+import type { HistoryEvent } from "@/components/JobDetailsSheet";
 import ExtraTaskCard from "@/components/ExtraTaskCard";
 import BusyExtraCard from "@/components/BusyExtraCard";
 import type { BoardExtra } from "@/components/BoardExtraCard";
@@ -82,6 +83,35 @@ export default async function Home() {
 
   const waiting = activeJobs.filter((j) => j.status === "pending").sort(byPriorityThenAge);
   const working = activeJobs.filter((j) => j.status !== "pending").sort(byPriorityThenAge);
+  const eventsByJob = new Map<string, HistoryEvent[]>();
+
+  if (activeJobs.length > 0) {
+    const { data: history, error: historyError } = await supabase
+      .from("job_status_history")
+      .select("job_id, status, changed_at, changer:profiles!changed_by(full_name)")
+      .in(
+        "job_id",
+        activeJobs.map((job) => job.id)
+      )
+      .order("changed_at", { ascending: true });
+
+    if (historyError) console.error("load active job history error:", historyError);
+
+    for (const event of (history ?? []) as unknown as {
+      job_id: string;
+      status: string;
+      changed_at: string;
+      changer: { full_name: string } | null;
+    }[]) {
+      const jobEvents = eventsByJob.get(event.job_id) ?? [];
+      jobEvents.push({
+        status: event.status,
+        changed_at: event.changed_at,
+        by: event.changer?.full_name ?? null,
+      });
+      eventsByJob.set(event.job_id, jobEvents);
+    }
+  }
 
   const failed = !!(today.error || active.error);
   const nothing = activeJobs.length === 0 && extraRunning.length === 0;
@@ -188,6 +218,7 @@ export default async function Home() {
                     job={j}
                     role={role}
                     userId={user?.id}
+                    events={eventsByJob.get(j.id) ?? []}
                     delay={200 + (extraRunning.length + i) * 60}
                   />
                 ))}
@@ -220,6 +251,7 @@ export default async function Home() {
                     job={j}
                     role={role}
                     userId={user?.id}
+                    events={eventsByJob.get(j.id) ?? []}
                     delay={200 + (extraRunning.length + waiting.length + i) * 60}
                   />
                 ))}

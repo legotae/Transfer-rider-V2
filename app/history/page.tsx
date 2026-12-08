@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import PageShell from "@/components/PageShell";
 import Segmented from "@/components/Segmented";
 import HistoryTabs from "@/components/HistoryTabs";
-import HistoryCard, { type HistoryEvent } from "@/components/HistoryCard";
+import HistoryCard from "@/components/HistoryCard";
+import type { HistoryEvent } from "@/components/JobDetailsSheet";
 import { type Job, JOB_SELECT } from "@/lib/jobs";
 import {
   todayBangkok,
